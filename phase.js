@@ -15,7 +15,7 @@ void main(){
  st=uv0;P=position/480.;N=normal/126.;I=int(index);
  if(pass==0){gl_Position=vec4(proj(P),1.);return;}
  vec3 v=P;if(pass==1)v.z=-v.z;
- vec3 q=v-eye;float zoom=min(1.,size.x/size.y*1.06);float w=dot(q,front);
+ vec3 q=v-eye;float zoom=clamp(.685*size.y/size.x,1.,1.52);float w=dot(q,front);
  gl_Position=vec4(dot(q,rightV)*zoom*1.13,dot(q,upV)*zoom*1.13*size.x/size.y,1.0008*w-.076,w);
 }`;
 const fs=`#version 300 es
@@ -65,9 +65,11 @@ void main(){
  vec3 coldLight=cold*(.26+stripe*down+1.23/(.28+sq((P-vec3(.54,-15.58,1.76))*vec3(1.,.31,1.31))));
  light=mix(light,mix(coldLight,warmLight,lounge),annex);
  if(I>=26)k=.72+.55*f+.24*(det-.5);
+ float opacity=1.;
  if(I==36){
    vec4 paint=texture(ink,st);
-   if(paint.a<.08 || paint.a<hash(gl_FragCoord.xy))discard;
+   if(paint.a<.015)discard;
+   opacity=paint.a;
    m.rgb=pow(paint.rgb,vec3(2.2));
    k=.73+.36*f+.29*(det-.5);
    if(abs(P.y+12.)<.6 && P.z>2.66)light+=vec3(1.48);
@@ -115,7 +117,7 @@ void main(){
  col+=red*min(dist*.024,.33)*smoothstep(.4,1.,D.y)*.08;
  }
  col=col/(.84+col);
- frag=vec4(sqrt(col),1.);
+ frag=vec4(sqrt(col),opacity);
 }`;
 const vs2=`#version 300 es
 out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0.,1.);}`,fs2=`#version 300 es
@@ -143,7 +145,14 @@ atlas.src="ink.png"
 const [input]=await Promise.all([fetch('club.bin').then(r=>{if(!r.ok)throw Error('Геометрия не загрузилась');return r.blob()}),atlas.decode()])
 const bytes=new Uint8Array(await new Response(input.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
 if(bytes.length%42)throw Error('Данные повреждены')
-g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,bytes,g.STATIC_DRAW)
+// Separate the translucent print layer from the opaque venue before upload.
+const packed=new Uint8Array(bytes.length)
+let boundary=0
+for(let i=0;i<bytes.length;i+=42)if(bytes[i+9]!==36){packed.set(bytes.subarray(i,i+42),boundary);boundary+=42}
+let end=boundary
+for(let i=0;i<bytes.length;i+=42)if(bytes[i+9]===36){packed.set(bytes.subarray(i,i+42),end);end+=42}
+const solidCount=boundary/14, printCount=(end-boundary)/14
+g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,packed,g.STATIC_DRAW)
 for(let [i,n,t,o] of [[0,3,g.SHORT,0],[1,3,g.BYTE,6],[2,1,g.UNSIGNED_BYTE,9],[3,2,g.UNSIGNED_SHORT,10]]){
 g.enableVertexAttribArray(i);g.vertexAttribPointer(i,n,t,i===3,14,o)}
 g.uniform4fv(U('pal[0]'),[[0.21952, 0.20836, 0.17677, 0.0], [0.12199, 0.11392, 0.10115, 0.0], [0.09152, 0.08022, 0.08022, 0.0], [0.03026, 0.02095, 0.01992, 0.0], [0.01518, 0.01607, 0.01891, 0.0], [0.05112, 0.04778, 0.05459, 0.0], [0.32038, 0.29322, 0.26736, 0.0], [0.85125, 0.81996, 0.76674, 0.0], [0.65922, 0.34403, 0.08919, 0.0], [0.00293, 0.00259, 0.00456, 0.0], [0.01113, 0.0097, 0.01266, 0.0], [0.2349, 0.01188, 0.00837, 0.0], [0.61869, 0.5605, 0.43681, 0.0], [0.11926, 0.01699, 0.0033, 0.0], [0.01188, 0.02899, 0.01699, 0.0], [1.0, 0.00552, 0.00064, 18.0], [1.0, 0.01992, 0.0033, 5.0], [1.0, 0.66612, 0.31576, 8.0], [0.09627, 0.98283, 0.82773, 2.0], [1.0, 0.81996, 0.57316, 3.0], [1.0, 0.60548, 0.2468, 2.0], [0.38377, 0.30663, 0.25903, 0.58], [0.30213, 0.28012, 0.26736, 0.0], [0.59894, 0.59894, 0.60548, 0.0], [0.84337, 0.80456, 0.76674, 0.0], [0.21576, 0.231, 0.22714, 0.0], [0.22331, 0.02899, 0.03288, 0.0], [0.05819, 0.0104, 0.0104, 0.0], [0.23883, 0.04299, 0.01347, 0.0], [0.01266, 0.1361, 0.13902, 0.0], [0.49362, 0.5114, 0.38377, 0.0], [0.80456, 0.78931, 0.74453, 0.0], [0.34403, 1.0, 0.92399, 5.0], [1.0, 0.25084, 0.01992, 3.5], [0.22331, 0.06973, 0.01891, 0.0], [0.09627, 0.28445, 0.28882, 0.0], [0.85917, 0.85917, 0.85917, 0.0]].flat())
@@ -177,7 +186,13 @@ function target(w,h,depth=false){
 function draw(target,pass){
  let {fb,t,w,h}=target;g.bindFramebuffer(F,fb);g.viewport(0,0,w,h);g.enable(g.DEPTH_TEST)
  g.uniform1i(U('pass'),pass);g.uniform2f(U('size'),w,h)
- g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.drawArrays(g.TRIANGLES,0,bytes.length/14)
+ g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.drawArrays(g.TRIANGLES,0,solidCount)
+ if(pass && printCount){
+   g.enable(g.BLEND)
+   g.blendFuncSeparate(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA,g.ONE,g.ONE_MINUS_SRC_ALPHA)
+   g.drawArrays(g.TRIANGLES,solidCount,printCount)
+   g.disable(g.BLEND)
+ }
  if(pass){bind(0,t);g.generateMipmap(T)}
 }
 const shadowSize=matchMedia('(pointer:coarse)').matches?2048:3072
@@ -234,6 +249,7 @@ $('go').onclick=start;$('pause').onclick=stop
 document.onpointerlockchange=()=>{locked=document.pointerLockElement===c;if(!locked&&playing)stop()}
 onblur=()=>{if(playing)stop()}
 onkeydown=e=>{
+ if(!playing && /^Digit[1-5]$/.test(e.code)){jump(+e.code.slice(-1)-1);return}
  if(!playing){if(e.code=='Enter'&&e.target.tagName!='BUTTON')start();return}
  keys[e.code]=1
  if(e.repeat)return
@@ -300,6 +316,8 @@ function tick(t){
  requestAnimationFrame(tick)
 }
 onresize=()=>{resize();dirty=true}
-resize();render();dirty=false;$('load').classList.add('ready');requestAnimationFrame(tick)
+resize();render();dirty=false
+$('load').classList.add('ready');$('load').setAttribute('aria-hidden','true')
+requestAnimationFrame(tick)
 }
 boot().catch(err=>{console.error(err);$('load').textContent='Не удалось загрузить зал. '+err.message})
