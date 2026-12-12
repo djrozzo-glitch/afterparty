@@ -3,7 +3,29 @@ const zlib=require('node:zlib'),fs=require('node:fs')
 for(const filename of ['club.bin','gear.bin']){
  const v=zlib.gunzipSync(fs.readFileSync(__dirname+'/'+filename))
  assert.equal(v.length%42,0)
- for(let i=0;i<v.length;i+=14)assert(v[i+9]<40)
+ for(let i=0;i<v.length;i+=14)assert(v[i+9]<40||filename==="club.bin"&&v[i+9]===58)
+}
+const Haven=require('./haven.js')
+const props=zlib.gunzipSync(fs.readFileSync(__dirname+'/props.bin'))
+let end=0
+for(const {model,first,count,places} of Haven){
+ assert.equal(first,end)
+ assert(count>0 && count%3===0 && places.length>0)
+ for(const row of places)assert(row.length===5&&row.every(Number.isFinite)&&Math.hypot(row[3],row[4])>0)
+ end+=count
+ const ids=new Set()
+ for(let p=first*14;p<end*14;p+=42){
+  const id=props[p+9]
+  assert(id>=40&&id<=67&&id!==55&&id!==58)
+  assert.equal(id,props[p+23]);assert.equal(id,props[p+37])
+  ids.add(id)
+ }
+ if(model==='round_spectacles')assert.deepEqual([...ids].sort(),[50,56])
+}
+assert.equal(props.length,end*14)
+assert.equal(Haven.filter(b=>b.model==='round_spectacles').length,1)
+for(const [x,y] of [[5.88,-2.62],[5.64,-1.34],[5.44,2.93],[3.09,-14.92],[5.76,-8.34]]){
+ assert(!Q.walkable(x,y,x,y))
 }
 let x=4.47,y=-12.62,t=0
 function go(X,Y){
