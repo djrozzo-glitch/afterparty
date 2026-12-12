@@ -142,20 +142,28 @@ const main=program(vs,fs),post=program(vs2,fs2),U=name=>g.getUniformLocation(mai
 g.useProgram(main)
 const atlas=new Image()
 atlas.src="ink.png"
-const [input]=await Promise.all([fetch('club.bin').then(r=>{if(!r.ok)throw Error('Геометрия не загрузилась');return r.blob()}),atlas.decode()])
-const bytes=new Uint8Array(await new Response(input.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
-if(bytes.length%42)throw Error('Данные повреждены')
+async function unpack(name){
+ const response=await fetch(name)
+ if(!response.ok)throw Error('Не удалось загрузить '+name)
+ const bytes=new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+ if(!bytes.length||bytes.length%42)throw Error('Повреждена модель '+name)
+ return bytes
+}
+const [bytes,gear]=await Promise.all([unpack('club.bin'),unpack('gear.bin'),atlas.decode()])
+const pickupRanges=[[0, 12720], [12720, 504], [13224, 1764], [14988, 2964], [17952, 4632], [22584, 2052], [24636, 144]]
+let job=null
 // Separate the translucent print layer from the opaque venue before upload.
-const packed=new Uint8Array(bytes.length)
+const packed=new Uint8Array(bytes.length+gear.length)
 let boundary=0
 for(let i=0;i<bytes.length;i+=42)if(bytes[i+9]!==36){packed.set(bytes.subarray(i,i+42),boundary);boundary+=42}
 let end=boundary
 for(let i=0;i<bytes.length;i+=42)if(bytes[i+9]===36){packed.set(bytes.subarray(i,i+42),end);end+=42}
+packed.set(gear,bytes.length)
 const solidCount=boundary/14, printCount=(end-boundary)/14
 g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,packed,g.STATIC_DRAW)
 for(let [i,n,t,o] of [[0,3,g.SHORT,0],[1,3,g.BYTE,6],[2,1,g.UNSIGNED_BYTE,9],[3,2,g.UNSIGNED_SHORT,10]]){
 g.enableVertexAttribArray(i);g.vertexAttribPointer(i,n,t,i===3,14,o)}
-g.uniform4fv(U('pal[0]'),[[0.21952, 0.20836, 0.17677, 0.0], [0.12199, 0.11392, 0.10115, 0.0], [0.09152, 0.08022, 0.08022, 0.0], [0.03026, 0.02095, 0.01992, 0.0], [0.01518, 0.01607, 0.01891, 0.0], [0.05112, 0.04778, 0.05459, 0.0], [0.32038, 0.29322, 0.26736, 0.0], [0.85125, 0.81996, 0.76674, 0.0], [0.65922, 0.34403, 0.08919, 0.0], [0.00293, 0.00259, 0.00456, 0.0], [0.01113, 0.0097, 0.01266, 0.0], [0.2349, 0.01188, 0.00837, 0.0], [0.61869, 0.5605, 0.43681, 0.0], [0.11926, 0.01699, 0.0033, 0.0], [0.01188, 0.02899, 0.01699, 0.0], [1.0, 0.00552, 0.00064, 18.0], [1.0, 0.01992, 0.0033, 5.0], [1.0, 0.66612, 0.31576, 8.0], [0.09627, 0.98283, 0.82773, 2.0], [1.0, 0.81996, 0.57316, 3.0], [1.0, 0.60548, 0.2468, 2.0], [0.38377, 0.30663, 0.25903, 0.58], [0.30213, 0.28012, 0.26736, 0.0], [0.59894, 0.59894, 0.60548, 0.0], [0.84337, 0.80456, 0.76674, 0.0], [0.21576, 0.231, 0.22714, 0.0], [0.22331, 0.02899, 0.03288, 0.0], [0.05819, 0.0104, 0.0104, 0.0], [0.23883, 0.04299, 0.01347, 0.0], [0.01266, 0.1361, 0.13902, 0.0], [0.49362, 0.5114, 0.38377, 0.0], [0.80456, 0.78931, 0.74453, 0.0], [0.34403, 1.0, 0.92399, 5.0], [1.0, 0.25084, 0.01992, 3.5], [0.22331, 0.06973, 0.01891, 0.0], [0.09627, 0.28445, 0.28882, 0.0], [0.85917, 0.85917, 0.85917, 0.0]].flat())
+g.uniform4fv(U('pal[0]'),[[0.21952, 0.20836, 0.17677, 0.0], [0.12199, 0.11392, 0.10115, 0.0], [0.09152, 0.08022, 0.08022, 0.0], [0.03026, 0.02095, 0.01992, 0.0], [0.01518, 0.01607, 0.01891, 0.0], [0.05112, 0.04778, 0.05459, 0.0], [0.32038, 0.29322, 0.26736, 0.0], [0.85125, 0.81996, 0.76674, 0.0], [0.65922, 0.34403, 0.08919, 0.0], [0.00293, 0.00259, 0.00456, 0.0], [0.01113, 0.0097, 0.01266, 0.0], [0.2349, 0.01188, 0.00837, 0.0], [0.61869, 0.5605, 0.43681, 0.0], [0.11926, 0.01699, 0.0033, 0.0], [0.01188, 0.02899, 0.01699, 0.0], [1.0, 0.00552, 0.00064, 18.0], [1.0, 0.01992, 0.0033, 5.0], [1.0, 0.66612, 0.31576, 8.0], [0.09627, 0.98283, 0.82773, 2.0], [1.0, 0.81996, 0.57316, 3.0], [1.0, 0.60548, 0.2468, 2.0], [0.38377, 0.30663, 0.25903, 0.58], [0.30213, 0.28012, 0.26736, 0.0], [0.59894, 0.59894, 0.60548, 0.0], [0.84337, 0.80456, 0.76674, 0.0], [0.21576, 0.231, 0.22714, 0.0], [0.22331, 0.02899, 0.03288, 0.0], [0.05819, 0.0104, 0.0104, 0.0], [0.23883, 0.04299, 0.01347, 0.0], [0.01266, 0.1361, 0.13902, 0.0], [0.49362, 0.5114, 0.38377, 0.0], [0.80456, 0.78931, 0.74453, 0.0], [0.34403, 1.0, 0.92399, 5.0], [1.0, 0.25084, 0.01992, 3.5], [0.22331, 0.06973, 0.01891, 0.0], [0.09627, 0.28445, 0.28882, 0.0], [0.85917, 0.85917, 0.85917, 0.0], [1, 0.129, 0.012, 1.37], [1, 0.784, 0.396, 0.77], [0.46, 0.22, 1, 0.7]].flat())
 const T=g.TEXTURE_2D,F=g.FRAMEBUFFER,bind=(i,tex)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(T,tex)},par=(p,v)=>g.texParameteri(T,p,v)
 const decals=g.createTexture();bind(3,decals)
 g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,true)
@@ -187,6 +195,11 @@ function draw(target,pass){
  let {fb,t,w,h}=target;g.bindFramebuffer(F,fb);g.viewport(0,0,w,h);g.enable(g.DEPTH_TEST)
  g.uniform1i(U('pass'),pass);g.uniform2f(U('size'),w,h)
  g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.drawArrays(g.TRIANGLES,0,solidCount)
+ if(pass){
+  for(const [i,[start,count]] of pickupRanges.entries()){
+   if(i===6 || (job && !job.found.has(i)))g.drawArrays(g.TRIANGLES,bytes.length/14+start,count)
+  }
+ }
  if(pass && printCount){
    g.enable(g.BLEND)
    g.blendFuncSeparate(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA,g.ONE,g.ONE_MINUS_SRC_ALPHA)
@@ -229,88 +242,319 @@ function audio(){
  ac=new AudioContext();vol=ac.createGain();vol.gain.value=0;vol.connect(ac.destination)
  for(let f of [47,47.23,70.5,94.08,141.12]){
  let o=ac.createOscillator(),gain=ac.createGain();o.frequency.value=f;gain.gain.value=f>80?.13:.31;o.connect(gain);gain.connect(vol);o.start()}
- let beat=()=>{if(!playing||!sound)return;let o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(103,t);o.frequency.exponentialRampToValueAtTime(43,t+.13);v.gain.setValueAtTime(.65,t);v.gain.exponentialRampToValueAtTime(.001,t+.31);o.connect(v);v.connect(vol);o.start();o.stop(t+.32)}
+ let beat=()=>{if(!playing||!sound||job)return;let o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(103,t);o.frequency.exponentialRampToValueAtTime(43,t+.13);v.gain.setValueAtTime(.65,t);v.gain.exponentialRampToValueAtTime(.001,t+.31);o.connect(v);v.connect(vol);o.start();o.stop(t+.32)}
  setInterval(beat,520)
  }
  ac.resume();volume()
 }
 function volume(){
- if(vol)vol.gain.setTargetAtTime(playing&&sound ? (y< -12 ? .023 : .055+.086*Math.max(0,1-Math.hypot(x,y-9)/15)):0,ac.currentTime,.18)
+ if(vol)vol.gain.setTargetAtTime(playing&&sound ? (job ? .017 : y< -12 ? .023 : .055+.086*Math.max(0,1-Math.hypot(x,y-9)/15)):0,ac.currentTime,.18)
 }
-function start(){
- c.focus();playing=true;dirty=true;$('menu').style.display='none';$('pause').style.display='block';audio()
- if(!matchMedia('(pointer:coarse)').matches)try{c.requestPointerLock()?.catch(()=>{})}catch{}
+const Q=Quest
+const touch=matchMedia('(pointer:coarse)').matches
+const homeText=$('story').textContent
+const touchHelp=$('mobile').textContent
+const stateTitle={home:'После сета',tour:'Прогулка',pause:'Пауза',won:'Успел',lost:'Не успел'}
+const touches=new Map()
+let joy=[0,0],screen='home',noticeUntil=0,guideId=-1,near=-1,previousSecond=-1
+let guided=false,stepAt=0
+const icon=path=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>'
+const pins=Q.all.map((data,i)=>{
+ const el=document.createElement('div')
+ el.className=i===Q.count?'pin exit':'pin'
+ el.innerHTML=icon(data.icon)
+ el.hidden=true
+ $('pins').append(el)
+ return el
+})
+const clockText=seconds=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')
+function list(){
+ $('items').innerHTML=Q.items.map((item,i)=>{
+  const done=job.found.has(i)
+  return '<li class="'+(done?'done':'')+'">'+icon(done?'M4 13l5 5L20 6':item.icon)+item.name+'</li>'
+ }).join('')
+ $('score').textContent=job.found.size+' / '+Q.count
+}
+function message(text,seconds=3.15){
+ $('notice').textContent=text
+ $('notice').hidden=false
+ noticeUntil=performance.now()+seconds*1000
+}
+function notes(freqs,duration=.17,level=.058){
+ if(!ac||!sound)return
+ freqs.forEach((hz,i)=>{
+  const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+i*duration*.71
+  o.frequency.value=hz;o.type='sine'
+  v.gain.setValueAtTime(.0001,t)
+  v.gain.exponentialRampToValueAtTime(level,t+.012)
+  v.gain.exponentialRampToValueAtTime(.0001,t+duration*1.72)
+  o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+duration*1.73)
+ })
+}
+// Short metallic transients: the cart in the corridor, then the front latch.
+function corridor(close=false){
+ if(!ac||!sound)return
+ const buffer=ac.createBuffer(1,Math.floor(ac.sampleRate*.27),ac.sampleRate)
+ const samples=buffer.getChannelData(0)
+ for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*Math.exp(-8*i/samples.length)
+ const taps=close?[0,.13,.2,.53]:[0,.076,.4,.46,.802,.87]
+ taps.forEach((delay,i)=>{
+  const t=ac.currentTime+delay,src=ac.createBufferSource(),filter=ac.createBiquadFilter(),v=ac.createGain()
+  src.buffer=buffer;filter.type='bandpass'
+  filter.frequency.value=close?[1300,2700,3400,290][i]:[420,2600][i%2]
+  filter.Q.value=close?3.5:2.2
+  v.gain.value=close?.21:.12
+  src.connect(filter);filter.connect(v);v.connect(ac.destination);src.start(t)
+ })
+}
+function aimGuide(){
+ guideId=guided?Q.target(job.found,x,y):-1
+ $('guide').hidden=!guided
+ $('hint').classList.toggle('on',guided)
+ $('hint').setAttribute('aria-pressed',String(guided))
+ $('hint').querySelector('span').textContent=guided?'Скрыть':'Подсказка'
+ if(guided)$('detail').textContent=Q.all[guideId].hint
+}
+function toggleHint(){
+ if(!job||!playing)return
+ guided=!guided;aimGuide()
+}
+function placePins(){
+ const a=Math.sin(yaw),b=Math.cos(yaw),cs=Math.cos(pitch),sn=Math.sin(pitch)
+ const zoom=Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth))
+ const focal=innerWidth*.565*zoom
+ const onDeck=Q.ground(x,y)>3.5
+ for(let i=0;i<pins.length;i++){
+  const p=pins[i],isExit=i===Q.count,[px,py,pz]=Q.all[i].pos
+  const dx=px-x,dy=py-y,dz=pz-z+.32
+  const distance=Math.hypot(dx,dy)
+  const along=dx*a+dy*b,depth=along*cs+dz*sn
+  let visible=depth>.27&&!job.found.has(i)
+  if(isExit)visible=visible&&job.found.size===Q.count&&y>=-11.65
+  else{
+   visible=visible&&distance<(i===0?8.6:6.25)
+   if(i===5)visible=visible&&onDeck
+   else if(onDeck)visible=false
+   if(i===4)visible=visible&&y< -11.9&&x<0
+   else if(y< -11.9&&i!==0)visible=false
+  }
+  if(!visible){p.hidden=true;continue}
+  const sx=innerWidth*.5+(dx*b-dy*a)*focal/depth
+  const sy=innerHeight*.5-(dz*cs-along*sn)*focal/depth
+  p.hidden=sx<0||sx>innerWidth||sy<0||sy>innerHeight
+  const scale=Math.min(1.14,Math.max(.7,1.22-distance*.077))
+  p.style.transform='translate3d('+(sx-18)+'px,'+(sy-18)+'px,0) scale('+scale+')'
+  p.classList.toggle('focus',near===i)
+ }
+}
+function update(now){
+ if(job.tick(now)){finish(now);return}
+ const remaining=job.remaining(now),seconds=Math.ceil(remaining/1000)
+ if(seconds!==previousSecond){
+  previousSecond=seconds
+  $('time').textContent=clockText(seconds)
+  $('timer').classList.toggle('urgent',seconds<=30)
+  if(seconds===60){corridor();message('Из-за двери доносится грохот тележки. Осталась минута.')}
+  if(seconds===30){corridor(true);message('В замке повернулся ключ. Полминуты!')}
+  if(seconds<=10)notes([seconds>3?540:820],.1)
+ }
+ $('progress').style.transform='scaleX('+(remaining/Q.limit)+')'
+ const next=job.near(x,y)
+ if(next!==near){
+  near=next
+  $('action').hidden=near<0
+  if(near>=0)$('action').querySelector('span').textContent=near===Q.count?'Выйти из клуба':Q.items[near].name+' · взять'
+ }
+ if(guided){
+  const dir=Q.direction(guideId,x,y)
+  $('arrow').style.transform='rotate('+(dir.angle-yaw)+'rad)'
+  $('destination').textContent=Q.all[guideId].name+(dir.distance>0?' · '+dir.distance+' м':' · рядом')
+ }
+ if(now>noticeUntil)$('notice').hidden=true
+ placePins()
+}
+function interact(){
+ if(!playing||!job)return
+ const now=performance.now(),i=job.collect(x,y,now)
+ if(job.tick(now)){finish(now);return}
+ if(i<0){
+  if(Q.canReach(Q.count,x,y))message('Сначала забери вещи. Осталось собрать '+(Q.count-job.found.size)+'.')
+  else message(touch?'Подойди к значку ближе. Нужна помощь? Нажми «Подсказка».':'Подойди к значку ближе. H покажет дорогу.',2.2)
+  return
+ }
+ dirty=true;list()
+ notes([391.995,493.88,587.33+job.found.size*27],.11)
+ if(job.found.size===Q.count){
+  message('Всё в сумке! К выходу между WC и лаунжем.',4)
+  guided=true
+ }else message(Q.items[i].line)
+ aimGuide();update(now)
+}
+function release(){
+ playing=false;keys={};touches.clear();joy=[0,0];volume()
+ if(document.pointerLockElement===c)document.exitPointerLock()
+ document.body.classList.remove('active')
+ $('hud').hidden=true;$('pause').hidden=true;$('torch').hidden=true
+ $('brand').hidden=false;$('menu').hidden=false
+}
+function menu(next,caption,story,meta=''){
+ screen=next
+ $('mobile').textContent=next==='tour'?'Веди пальцем слева, чтобы идти, справа — чтобы осмотреться.':touchHelp
+ $('title').textContent=stateTitle[screen]
+ $('eyebrow').textContent=caption
+ $('story').textContent=story
+ $('meta').hidden=!meta;$('meta').textContent=meta
+ $('go').textContent=next==='home'?'Начать квест':next==='pause'||next==='tour'?'Продолжить':'Ещё раз'
+ $('walk').hidden=next!=='home'&&next!=='pause'
+ $('walk').textContent=next==='pause'?'Начать заново':'Свободная прогулка'
+ $('back').hidden=next==='home'
+ $('spots').hidden=next!=='tour'
+ document.querySelectorAll('.gameKeys').forEach(el=>el.hidden=next==='tour')
+}
+function resetTorch(value){
+ torch=value;$('torch').setAttribute('aria-pressed',String(torch));dirty=true
+}
+function home(){
+ release();job=null;resetTorch(false);jump(0)
+ menu('home','06:47   /   AFTER HOURS',homeText)
+}
+function finish(now){
+ const win=job.tick(now)==='won'
+ const spent=Math.ceil((Q.limit-job.remaining(now))/1000)
+ release()
+ if(win){
+  let best=spent
+  try{
+   best=Math.min(spent,Number(localStorage.getItem('phase-fastest-1'))||spent)
+   localStorage.setItem('phase-fastest-1',String(best))
+  }catch{}
+  notes([392,494,587,784,988],.2)
+  menu('won','06:'+String(47+Math.min(2,Math.floor(spent/60))).padStart(2,'0')+'   /   6 ИЗ 6','Дверь захлопнулась за спиной. Уборщицы заходят со двора, а ты уже на улице. Даже пластинка цела.','ВРЕМЯ '+clockText(spent)+'  ·  РЕКОРД '+clockText(best))
+ }else{
+  corridor(true);notes([293,220,146,110],.27)
+  const missing=Q.items.filter((_,i)=>!job.found.has(i)).map(v=>v.name.toLowerCase())
+  menu('lost','06:50   /   УБОРКА',missing.length?'«Молодой человек, мы уже моем пол!» Забыл забрать '+missing.map(v=>v==='флешка'?'флешку':v==='пластинка'?'пластинку':v).join(', ')+'.':'Все вещи в сумке, но дверь уже открылась. Придётся помогать со стаканчиками.','СОБРАНО '+job.found.size+' / 6')
+ }
+}
+function enter(){
+ playing=true;screen='play';dirty=true;last=performance.now()
+ $('menu').hidden=true;$('brand').hidden=true
+ $('pause').hidden=false;$('torch').hidden=false;$('hud').hidden=!job
+ document.body.classList.add('active');c.focus()
+ if(job){
+  job.resume(last)
+  update(last)
+ }
+ if(!touch)try{c.requestPointerLock()?.catch(()=>{})}catch{}
+ try{audio()}catch{}
+}
+function begin(){
+ job=Q.run()
+ ;[x,y,z,yaw,pitch]=[4.47,-12.62,1.61,-.028,.002]
+ previousSecond=-1;guided=false;near=-1;clock=0
+ resetTorch(false);list();aimGuide()
+ $('action').hidden=true
+ $('items').hidden=innerWidth<580||innerHeight<480
+ $('bag').setAttribute('aria-expanded',String(!$('items').hidden))
+ enter()
+ notes([523,392],.27)
+ message('Вышел на минуту… А где все?',3.1)
 }
 function stop(){
- playing=false;keys={};touches.clear();joy=[0,0];volume();$('menu').style.display='flex';$('pause').style.display='none';$('go').textContent='Продолжить   ↗'
- if(document.pointerLockElement)document.exitPointerLock()
+ if(!playing)return
+ const now=performance.now()
+ if(job&&job.tick(now)){finish(now);return}
+ if(job)job.pause(now)
+ release()
+ if(job){
+  const done=job.found.size===Q.count
+  menu('pause','06:'+String(47+Math.floor((Q.limit-job.remaining(now))/60000))+'   /   ПОСЛЕ СЕТА',done?Q.exit.hint:'Подойди к значку и забери вещь. Если заблудишься, включи подсказку. Время на паузе.','ДО УБОРКИ '+clockText(Math.ceil(job.remaining(now)/1000))+'  ·  СОБРАНО '+job.found.size+' / 6')
+ }else menu('tour','PHASE   /   БЕЗ ТАЙМЕРА','Выбери место или продолжай с той же точки. Клавиши 1–5 переключают ракурсы.')
 }
-$('go').onclick=start;$('pause').onclick=stop
-document.onpointerlockchange=()=>{locked=document.pointerLockElement===c;if(!locked&&playing)stop()}
-onblur=()=>{if(playing)stop()}
+function toggleSound(){
+ sound=!sound;volume()
+ $('sound').classList.toggle('muted',!sound)
+ $('sound').setAttribute('aria-label',sound?'Выключить звук':'Включить звук')
+ if(sound&&playing&&!ac)audio()
+}
+$('sound').onclick=toggleSound
+$('go').onclick=()=>screen==='pause'||screen==='tour'?enter():begin()
+$('walk').onclick=()=>{if(screen==='pause')begin();else{job=null;jump(0);enter()}}
+$('back').onclick=home
+$('pause').onclick=stop
+$('action').onclick=interact
+$('hint').onclick=toggleHint
+$('bag').onclick=()=>{
+ $('items').hidden=!$('items').hidden
+ $('bag').setAttribute('aria-expanded',String(!$('items').hidden))
+}
+$('torch').onclick=()=>resetTorch(!torch)
+document.onpointerlockchange=()=>{
+ const was=locked
+ locked=document.pointerLockElement===c
+ if(was&&!locked&&playing)stop()
+}
+onblur=stop
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
 onkeydown=e=>{
- if(!playing && /^Digit[1-5]$/.test(e.code)){jump(+e.code.slice(-1)-1);return}
- if(!playing){if(e.code=='Enter'&&e.target.tagName!='BUTTON')start();return}
+ if(e.code==='KeyM'&&!e.repeat){toggleSound();return}
+ if(!playing){
+  if(!e.repeat&&e.code==='Enter'&&e.target.tagName!=='BUTTON')$('go').click()
+  if(screen==='tour'&&/^Digit[1-5]$/.test(e.code))jump(+e.code.slice(-1)-1)
+  if(e.code==='Escape'&&(screen==='pause'||screen==='tour'))enter()
+  return
+ }
  keys[e.code]=1
  if(e.repeat)return
- if(e.code=='Escape')stop()
- if(e.code=='KeyF'){torch=!torch;dirty=true}
- if(e.code=='KeyM'){sound=!sound;volume()}
- if(/^Digit[1-5]$/.test(e.code))jump(+e.code.slice(-1)-1)
+ if(e.code==='Escape'||e.code==='KeyP'){stop();return}
+ if(e.code==='KeyF')resetTorch(!torch)
+ if(e.code==='KeyH')toggleHint()
+ if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();interact()}
+ if(!job&&/^Digit[1-5]$/.test(e.code))jump(+e.code.slice(-1)-1)
 }
 onkeyup=e=>keys[e.code]=0
 function look(dx,dy){yaw+=dx;pitch=Math.max(-1.39,Math.min(1.39,pitch-dy));dirty=true}
 document.onmousemove=e=>{if(playing&&(locked||e.buttons&1)&&!touches.size)look(e.movementX*.00235,e.movementY*.00235)}
-let touches=new Map(),joy=[0,0]
-c.onpointerdown=e=>{if(e.pointerType=='touch'&&playing){c.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY,e.clientX<innerWidth*.45])}}
-c.onpointermove=e=>{let t=touches.get(e.pointerId);if(!t)return
- let a=e.clientX-t[0],b=e.clientY-t[1]
- if(t[2])joy=[a/50,-b/50];else{look(a*.005,b*.005);t[0]=e.clientX;t[1]=e.clientY}}
+c.onpointerdown=e=>{
+ if(!playing)return
+ if(e.pointerType==='touch'){
+  c.setPointerCapture(e.pointerId)
+  touches.set(e.pointerId,[e.clientX,e.clientY,e.clientX<innerWidth*.45])
+ }else if(e.button===0&&job&&near>=0)interact()
+}
+c.onpointermove=e=>{
+ const t=touches.get(e.pointerId)
+ if(!t)return
+ const a=e.clientX-t[0],b=e.clientY-t[1]
+ if(t[2])joy=[a/43,-b/43]
+ else{look(a*.005,b*.005);t[0]=e.clientX;t[1]=e.clientY}
+}
 c.onpointerup=c.onpointercancel=e=>{if(touches.get(e.pointerId)?.[2])joy=[0,0];touches.delete(e.pointerId)}
-const annexRects=[
- [-8.9,-7.21,-18.3,-13.68],[-1.69,0,-18.86,-15.09],[-6.04,-2.61,-18.87,-17.29],
- [-5.19,-3.41,-16.98,-15.21],[-1.93,-.62,-15.23,-13.94],[-4.3,-.88,-13.08,-12.44],
- [-7.58,-6.12,-18.82,-17.41],[1.21,2.35,-18.82,-17.7],[5.05,5.98,-18.9,-17.68]
-]
-const rects=[[3.63,5.52,-6.12,-3.93],[-3.43,-1.03,-6.71,-5.24],[-7.31,-4.73,4,5.91],[6.22,7.99,-3.85,6.69],[-2.53,2.53,8.35,10.03],[-5.48,-2.61,8,9.73],[2.61,5.48,8,9.73]]
-function valid(X,Y){
- if(X< -7.98||X>8.19||Y< -18.44||Y>11)return false
- if(Y< -11.21){
-  if(Y> -12.45)return Math.abs(X+5.8)<.91||Math.abs(X-4.5)<.91
-  if(X>-.48&&X<1.27)return false
-  if(X>6.36)return false
-  return !annexRects.some(([a,b,c,d])=>X>a&&X<b&&Y>c&&Y<d)
- }
- if(z>4.65 && y>=-3.98 && (X<6.2||Y>8.49||Y< -3.98&&X<7.4))return false
- if(X>7.03 && Y< -3.98 && Y> -10.45 && X<7.40)return false
- if(X>7.12 && Y>=-3.98&&z<4.65 && y< -3.98)return false
- if(z>4.6&&Y>=-3.98)return true
- if(Y>-4.05&&X>5.92&&z<4.65&&Y<8.9)return false
- if(X>7.1&&Y>8.6)return false
- if(Y>=8&&y<8&&Math.abs(X)<6)return false
- if(y>=8&&Y<8&&Math.abs(X)<6)return false
- if(Y>=8&&Y<10&&Math.abs(X)<6&&Math.abs(x)>=6&&Y<9.56)return false
- return !rects.some(([a,b,c,d])=>X>a&&X<b&&Y>c&&Y<d)
-}
-function height(){
- if(x>7.12&&y< -3.98&&y>=-10.45)return Math.max(0,Math.min(3.675,(y+10.41)*.577))
- if(x>5.91&&y>=-3.98&&z>4.6)return 3.675
- if(Math.abs(x)>6&&y>8.64)return Math.min(.68,(y-8.64)*.72)
- return y>8&&Math.abs(x)<=6?.68:0
-}
 function tick(t){
- let dt=Math.min(.052,(t-last)/1000);last=t
+ const dt=Math.max(0,Math.min(.075,(t-last)/1000));last=t
  if(playing){
- let k=a=>keys[a]?1:0
- let f=k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown')+joy[1],r=k('KeyD')-k('KeyA')+joy[0],pan=k('ArrowRight')-k('ArrowLeft')
- if(pan)look(pan*dt*1.6,0)
- let move=f||r
- if(move){
- let d=(k('ShiftLeft')?4:2.55)*dt/Math.max(1,Math.hypot(f,r)),a=x+d*(f*Math.sin(yaw)+r*Math.cos(yaw)),b=y+d*(f*Math.cos(yaw)-r*Math.sin(yaw))
- if(valid(a,y))x=a;if(valid(x,b))y=b;clock+=dt*10;dirty=true;volume()
- }
- let Z=height()+1.61+(move?.019*Math.sin(clock):0)
- if(Math.abs(z-Z)>.001){z+=(Z-z)*Math.min(1,dt*17);dirty=true}
+  const k=a=>keys[a]?1:0
+  const f=k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown')+joy[1]
+  const r=k('KeyD')-k('KeyA')+joy[0],pan=k('ArrowRight')-k('ArrowLeft')
+  if(pan)look(pan*dt*1.74,0)
+  const moving=f||r
+  if(moving){
+   const speed=k('ShiftLeft')||k('ShiftRight')||Math.hypot(...joy)>1.65?4.4:2.73
+   const steps=Math.max(1,Math.ceil(speed*dt/.085)),d=speed*dt/steps/Math.max(1,Math.hypot(f,r))
+   const dx=d*(f*Math.sin(yaw)+r*Math.cos(yaw)),dy=d*(f*Math.cos(yaw)-r*Math.sin(yaw))
+   let ox=x,oy=y
+   for(let i=0;i<steps;i++){
+    if(Q.walkable(x,y,x+dx,y))x+=dx
+    if(Q.walkable(x,y,x,y+dy))y+=dy
+   }
+   if(x!==ox||y!==oy){
+    clock+=dt*speed*3.6;dirty=true;volume()
+    if(t>stepAt){notes([Q.ground(x,y)>1?156:90],.068,.022);stepAt=t+1020/speed}
+   }
+  }
+  const height=Q.ground(x,y)+1.61+(moving?.016*Math.sin(clock):0)
+  if(Math.abs(z-height)>.001){z+=(height-z)*Math.min(1,dt*17);dirty=true}
+  if(job)update(performance.now())
  }
  if(dirty){render();dirty=false}
  requestAnimationFrame(tick)

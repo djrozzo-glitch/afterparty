@@ -1,0 +1,72 @@
+const Q=require('./quest.js'),assert=require('node:assert/strict')
+const zlib=require('node:zlib'),fs=require('node:fs')
+for(const filename of ['club.bin','gear.bin']){
+ const v=zlib.gunzipSync(fs.readFileSync(__dirname+'/'+filename))
+ assert.equal(v.length%42,0)
+ for(let i=0;i<v.length;i+=14)assert(v[i+9]<40)
+}
+let x=4.47,y=-12.62,t=0
+function go(X,Y){
+ for(let i=0;i<1000;i++){
+  const d=Math.hypot(X-x,Y-y),u=Math.min(1,.052/d)
+  if(d<.001)return
+  let a=x+(X-x)*u,b=y+(Y-y)*u
+  if(Q.walkable(x,y,a,y))x=a
+  if(Q.walkable(x,y,x,b))y=b
+  t+=20
+ }
+ assert.fail('Blocked at '+[x,y]+' en route to '+[X,Y])
+}
+const run=Q.run()
+run.resume(t)
+function get(n){
+ assert.equal(run.near(x,y),n)
+ assert.equal(run.collect(x,y,t),n)
+ assert.equal(run.collect(x,y,t),-1)
+ console.log(Q.all[n].name,Math.round(t/1000),'s')
+}
+go(4.5,-10.9);go(0,-10.9)
+assert.equal(run.collect(x,y,t),-1)
+go(4.5,-10.9);go(4.5,-6.8);get(0)
+go(3,-6.8);go(3,-3);go(5.58,0);get(1)
+assert(!Q.canReach(5,5.6,2))
+go(0,7.53);get(2)
+go(-4.3,4.7);get(3)
+go(-4.3,-10.8);go(-5.8,-10.8);go(-5.8,-16.9);go(-5.36,-17);get(4)
+go(-5.8,-16.5);go(-5.8,-10.85);go(7.84,-10.85);go(7.84,-2);go(7,2);get(5)
+assert.equal(run.tick(t),null)
+go(7.84,-2);go(7.84,-10.85);go(0,-10.85);get(6)
+assert.equal(run.tick(t+Q.limit),'won')
+const second=Q.run()
+assert.equal(second.found.size,0)
+second.resume(0);second.pause(60000)
+assert.equal(second.remaining(200000),120000)
+assert.equal(second.collect(4.6,-6.8,200000),-1)
+second.resume(200000)
+assert.equal(second.tick(319999),null)
+assert.equal(second.collect(4.6,-6.8,320000),-1)
+assert.equal(second.tick(320000),'lost')
+const slow=Q.run()
+slow.resume(0)
+for(const [i,p] of [[0,[4.7,-6.7]],[1,[5.8,.57]],[2,[0,7.45]],[3,[-4.3,5]],[4,[-4,-17.1]],[5,[7,2]]])assert.equal(slow.collect(...p,1),i)
+assert.equal(slow.tick(Q.limit),'lost')
+console.log('Timer, pause, replay, exit, double pickup and timeout passed.')
+// Follow only the navigation arrow, without knowing in advance where the items are.
+function follow(id){
+ for(let j=0;j<3200;j++){
+  if(Q.canReach(id,x,y))return
+  const {angle}=Q.direction(id,x,y)
+  const a=x+.052*Math.sin(angle),b=y+.052*Math.cos(angle)
+  if(Q.walkable(x,y,a,y))x=a
+  if(Q.walkable(x,y,x,b))y=b
+ }
+ assert.fail('Hint blocked at '+[x,y]+' trying to reach '+Q.all[id].name)
+}
+x=4.47;y=-12.62
+const bag=new Set()
+for(let i=0;i<7;i++){
+ const id=Q.target(bag,x,y)
+ follow(id)
+ console.log('Hint led to',Q.all[id].name)
+ bag.add(id)
+}
