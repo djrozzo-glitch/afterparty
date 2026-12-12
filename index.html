@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#110d0b">
+<meta name="description" content="PHASE, 06:47. Прогулка по опустевшему клубу после последнего рейва.">
+<title>PHASE — After Hours · 06:47</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c1616'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23ff562b'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#100d0b;color:#fff4e3;font:14px 'Helvetica Neue',Arial,sans-serif;overflow:hidden;user-select:none;touch-action:none}
+canvas,#menu,#load{position:fixed;inset:0;width:100%;height:100%}
+canvas{outline:none}
+#menu{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;background:linear-gradient(transparent 46%,#0d0904e8 100%);padding:4vw max(5vw,env(safe-area-inset-left)) max(4vw,env(safe-area-inset-bottom))}
+#main{display:flex;align-items:flex-end;gap:3.4vw;flex-wrap:wrap}
+h1{font:650 clamp(56px,6.6vw,112px)/.87 'Helvetica Neue',Arial;letter-spacing:-.07em;margin:12px 0 0 -.044em}
+small,aside,nav span,#load{font:12px monospace;letter-spacing:.13em}
+small:before,#load:before{content:'';display:inline-block;width:8px;height:8px;background:#ff4c29;border-radius:50%;margin-right:12px;box-shadow:0 0 12px red}
+button{color:inherit;background:none;border:none;cursor:pointer;font:inherit;padding:0}
+button:focus-visible{outline:2px solid #fff4e3;outline-offset:4px}
+#go{color:#211711;background:#fff2db;border-radius:40px;padding:17px 26px;font:bold 15px Arial;transition:background .15s}
+#go:hover{background:#ff7955}
+#help{line-height:2;color:#d9cec4}
+b{color:white}
+aside{display:none;position:fixed;top:max(18px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));cursor:pointer;background:#14121277;border-radius:20px;padding:12px}
+#load{display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;line-height:1.75;background:#110d0c;transition:opacity .42s}
+#load.ready{opacity:0;pointer-events:none}
+#mobile{display:none}
+nav{display:flex;gap:clamp(20px,3vw,56px);margin-top:clamp(24px,4vh,42px);border-top:1px solid #fff4e350;padding-top:15px;align-items:center}
+nav button{line-height:1.7;color:#e3d9ce;transition:color .15s}
+nav button:hover,nav button[aria-pressed=true]{color:#fff}
+nav span{margin-right:9px;color:#c0b4a9}
+nav button[aria-pressed=true] span,nav button:hover span{color:#ff7143}
+@media(pointer:coarse){#help{display:none}#mobile{display:block;line-height:1.65;font-size:13px;max-width:320px}}
+@media(max-width:750px){
+#menu{padding:5vw 6vw max(6vw,env(safe-area-inset-bottom));background:linear-gradient(transparent 43%,#0e0905ed 98%)}
+#main{gap:20px;align-items:flex-end;justify-content:space-between}
+#go{padding:14px 19px;font-size:14px}
+#help{font-size:12px}
+nav{gap:8px;justify-content:space-between;font-size:12px}
+nav span{display:block;margin:0 0 4px;font-size:11px}
+small{font-size:10px}
+h1{font-size:clamp(44px,13vw,60px)}
+}
+@media(max-height:500px){
+#menu{padding:3vw 5vw}nav{margin-top:16px;padding-top:10px}#mobile{display:none}
+h1{font-size:43px}#main{flex-wrap:nowrap}nav span{display:inline;margin-right:5px}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Танцпол"></canvas>
+<section id="menu">
+ <div id="main">
+  <div><small>06:47 &nbsp; / &nbsp; AFTER HOURS</small><h1>PHASE</h1></div>
+  <button id="go">Войти &nbsp; ↗</button>
+  <div id="help"><b>WASD</b> &nbsp; ходьба &nbsp; · &nbsp; <b>Мышь</b> &nbsp; обзор &nbsp; · &nbsp; <b>F</b> &nbsp; фонарь<br><b>1–5</b> &nbsp; ракурсы &nbsp; · &nbsp; <b>M</b> &nbsp; звук &nbsp; · &nbsp; <b>Esc</b> &nbsp; пауза</div>
+  <div id="mobile">Веди пальцем слева, чтобы идти, справа — чтобы осмотреться.</div>
+ </div>
+ <nav aria-label="Выбор места">
+  <button><span>01</span>Танцпол</button>
+  <button><span>02</span>Пульт</button>
+  <button><span>03</span>Балкон</button>
+  <button><span>04</span>Лаунж</button>
+  <button><span>05</span>Санузел</button>
+ </nav>
+</section>
+<aside id="pause"><button aria-label="Пауза">II &nbsp; PHASE</button></aside>
+<div id="load" role="status">PHASE &nbsp; / &nbsp; Загрузка зала</div>
+<script src="phase.js"></script>
+</body></html>
