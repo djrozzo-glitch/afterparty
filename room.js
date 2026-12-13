@@ -1,0 +1,217 @@
+// Only the host accepts actions. Every timestamp on the wire is in the host's monotonic clock.
+const ClubRoom=(()=>{
+ const now=()=>performance.now()
+ const limit=15, alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+ const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>alphabet[b%32]).join('')
+ const clean=(s,max)=>typeof s==='string'?Array.from(s.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,max).join(''):''
+ const valid=s=>typeof s==='string'&&s.length===10&&[...s].every(ch=>alphabet.includes(ch))
+ const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
+ const near=p=>!!p&&Math.abs(p.x)<2.78&&p.y>=7.12&&p.y<=11.1
+ const position=(d,t)=>d.pos+(d.on?Math.max(0,t-d.at)*.001*d.rate:0)
+ function authority(tracks,ground,clock=now){
+  const people=new Map(), links=new Map()
+  let dj=null,queue=[],changed=true,serial=0
+  const born=clock(),deck=(track,on)=>({track,on,at:born,pos:0,rate:1,gain:.85,bass:0,mid:0,high:0})
+  const mix={decks:[deck(0,true),deck(1,false)],fade:0}
+  const roster=()=>[...people.values()]
+  function all(msg){for(const link of links.values())link.send(msg)}
+  function snapshot(){all({t:'state',people:roster(),dj,queue,mix,now:clock()});changed=false}
+  function promote(){
+   dj=null
+   while(queue.length&&!dj){
+    const id=queue.shift()
+    if(near(people.get(id)))dj=id
+   }
+  }
+  function release(id){
+   queue=queue.filter(q=>q!==id)
+   if(dj===id)promote()
+  }
+  function leave(id){
+   if(!links.delete(id))return
+   people.delete(id);release(id);snapshot()
+  }
+  function join(profile,send,close=()=>{}){
+   if(people.size>=limit){send({t:'error',message:'В зале уже 15 человек'});return null}
+   const id=++serial
+   const nick=clean(profile?.name,18)||'Гость'
+   const same=roster().some(p=>p.name===nick)
+   const spot=Array.from({length:15},(_,j)=>j).find(s=>!roster().some(p=>p.spot===s))
+   const p={id,name:same?nick+' · '+id:nick,style:Number.isInteger(profile?.style)?clamp(profile.style,0,5):0,spot,
+    x:[0,-1.38,1.38,-2.74,2.74][spot%5],y:-9.75+Math.floor(spot/5)*1.12,yaw:0,dance:0}
+   const t=clock()
+   people.set(id,p);links.set(id,{send,close,seen:t,chat:-500,window:t,count:0})
+   send({t:'welcome',id,now:t});snapshot()
+   return id
+  }
+  function recv(id,m){
+   const link=links.get(id),p=people.get(id)
+   if(!link||!m||typeof m!=='object')return
+   const t=clock()
+   if(t-link.window>=1000){link.window=t;link.count=0}
+   if(++link.count>85)return
+   link.seen=t
+   if(m.t==='ping'&&Number.isFinite(m.sent)){link.send({t:'pong',sent:m.sent,now:t});return}
+   if(m.t==='move'){
+    if(![m.x,m.y,m.yaw].every(Number.isFinite)||!Number.isFinite(ground(m.x,m.y)))return
+    p.x=m.x;p.y=m.y;p.yaw=m.yaw%(Math.PI*2);changed=true
+    if(!near(p)&&(dj===id||queue.includes(id))){release(id);snapshot()}
+   }else if(m.t==='dance'){
+    if(Number.isInteger(m.d)&&m.d>=0&&m.d<=3){p.dance=m.d;changed=true}
+   }else if(m.t==='say'){
+    const text=clean(m.text,180)
+    if(text&&t-link.chat>=420){link.chat=t;all({t:'say',id,name:p.name,text})}
+   }else if(m.t==='booth'&&near(p)){
+    if(!dj){dj=id;p.dance=0}
+    else if(dj!==id&&!queue.includes(id))queue.push(id)
+    snapshot()
+   }else if(m.t==='release'){
+    release(id);snapshot()
+   }else if(m.t==='mix'&&dj===id&&near(p)){
+    const {key,value:v,side}=m
+    if(!Number.isFinite(v)||![0,1].includes(side))return
+    const d=mix.decks[side]
+    if(key==='track'&&Number.isInteger(v)&&tracks[v]){
+     Object.assign(d,deck(v,false),{at:t})
+    }else if(key==='play'||key==='rate'||key==='cue'||key==='seek'||key==='sync'){
+     // Transport commands carry an absolute anchor, so a late listener never starts at zero.
+     const at=t+120
+     d.pos=position(d,at);d.at=at
+     if(key==='play')d.on=!!v
+     if(key==='cue'){d.on=false;d.pos=0}
+     if(key==='seek')d.pos=clamp(v,0,3600)
+     if(key==='rate')d.rate=clamp(v,.8,1.2)
+     if(key==='sync'){
+      const other=mix.decks[1-side],bpm=tracks[d.track].bpm,ref=tracks[other.track].bpm
+      d.rate=clamp(ref*other.rate/bpm,.8,1.2)
+      if(other.on){
+       const beats=position(other,at)*ref/60
+       d.pos=(4*Math.floor(d.pos*bpm/240)+beats%4)*60/bpm
+       d.on=true
+      }
+     }
+    }else if(key==='fade')mix.fade=clamp(v,0,1)
+    else if(key==='gain')d.gain=clamp(v,0,1)
+    else if(['bass','mid','high'].includes(key))d[key]=clamp(v,-24,9)
+    else return
+    all({t:'mix',mix})
+   }
+  }
+  function tick(){
+   for(const [id,l] of links)if(id!==1&&clock()-l.seen>45000){leave(id);l.close()}
+   if(changed){all({t:'poses',people:roster()});changed=false}
+  }
+  return {join,recv,leave,tick,size:()=>people.size}
+ }
+ function connect({room,create,profile,event}){
+  let peer,conn,hub,id,delta=0,best=Infinity,done=false,ready=false,interval,deadline,retry,last=now()
+  const transfers=new Set()
+  const download=ClubLibrary.receiver(send,song=>tell('library',{song}))
+  const key='phase-live-v1-'+room
+  const tell=(type,data={})=>{if(!done)event({t:type,...data})}
+  function stop(){
+   if(done)return
+   done=true;clearTimeout(deadline);clearTimeout(retry);clearInterval(interval)
+   try{conn?.close();peer?.destroy()}catch{}
+  }
+  function fail(message){if(!done){stop();event({t:'error',message})}}
+  function send(m){if(done)return
+   if(hub)hub.recv(id,m)
+   else if(conn?.open)conn.send(m)
+  }
+  function receive(m){
+   if(!m||done)return
+   last=now()
+   if(m.t==='song'||m.t==='chunk'){
+    try{download(m)}catch{fail('Не удалось получить музыку комнаты. Войди ещё раз.')}
+    return
+   }
+   if(m.t==='error'){fail(m.message);return}
+   if(m.t==='pong'){
+    const rtt=last-m.sent
+    if(rtt<best+5){best=Math.min(best,rtt);delta=m.now-(last+m.sent)*.5}
+    return
+   }
+   if(m.t==='welcome'){id=m.id;delta=create?0:m.now-last}
+   if(m.t==='state'&&id&&!ready){
+    ready=true;clearTimeout(deadline)
+    tell('joined',{id,room})
+   }
+   if(ready)event(m)
+  }
+  function host(c){
+   if(hub.size()>=limit){c.on('open',()=>c.send({t:'error',message:'В зале уже 15 человек'}));return}
+   let guest=null
+   const write=packet=>{if(c.open)c.send(packet)}
+   const transfer=ClubLibrary.sender(write)
+   const timer=setTimeout(()=>{if(!guest)c.close()},10000)
+   function drop(){clearTimeout(timer);transfers.delete(transfer);if(guest){hub.leave(guest);guest=null}}
+   c.on('data',m=>{
+    if(!guest&&m?.t==='hello'){
+     guest=hub.join(m.profile,msg=>{
+      write(msg)
+      if(msg.t==='welcome'){transfers.add(transfer);transfer.hello()}
+     },()=>c.close())
+    }else if(guest&&m?.t==='receipt')transfer.ack(m)
+    else if(guest)hub.recv(guest,m)
+   })
+   c.on('close',drop);c.on('error',drop)
+  }
+  function dial(){
+   if(done)return
+   try{
+    if(!globalThis.Peer||!globalThis.RTCPeerConnection){fail('Этот браузер не поддерживает WebRTC. Попробуй Chrome или Safari.');return}
+    peer=new Peer(create?key:undefined,{debug:0,secure:true})
+    deadline=setTimeout(()=>fail('Соединение не установлено. Проверь код и сеть или попробуй другой браузер.'),20500)
+    if(create)peer.on('connection',host)
+    peer.on('open',()=>{
+     clearTimeout(retry)
+     if(done||ready)return
+     if(create){
+      hub=authority(Tracks,Quest.ground)
+      id=hub.join(profile,receive);interval=setInterval(hub.tick,80)
+     }else{
+      conn=peer.connect(key,{serialization:'json',reliable:true})
+      conn.on('open',()=>{
+       conn.send({t:'hello',profile})
+       let n=0
+       interval=setInterval(()=>{
+        if(now()-last>26000){fail('Связь с организатором потеряна. Войди ещё раз.');return}
+        if(n++<6||n%12===0)send({t:'ping',sent:now()})
+       },400)
+      })
+      conn.on('data',receive)
+      conn.on('close',()=>fail('Организатор вышел или соединение прервалось.'))
+      conn.on('error',()=>fail('Не удалось подключиться к комнате. Проверь код и сеть.'))
+     }
+    })
+    peer.on('disconnected',()=>{
+     if(done)return
+     if(create&&ready){
+      tell('signal',{online:false})
+      const reconnect=()=>{if(done||!peer.disconnected)return
+       try{peer.reconnect()}catch{}
+       retry=setTimeout(reconnect,5500)}
+      retry=setTimeout(reconnect,2000)
+     }
+    })
+    peer.on('open',()=>tell('signal',{online:true}))
+    peer.on('error',e=>{
+     if(done||ready)return
+     fail(e.type==='peer-unavailable'?'Комната не найдена. Проверь код и вкладку организатора.':
+      e.type==='unavailable-id'?'Этот код уже используется. Создай комнату заново.':'Нет связи с PeerJS. Попробуй ещё раз или смени сеть.')
+    })
+   }catch{fail('Не удалось открыть соединение. Обнови страницу.')}
+  }
+  queueMicrotask(dial)
+  function add(name,bpm,bytes){
+   if(!hub||done||!ready)return
+   ClubLibrary.add(name,bpm,bytes)
+   for(const transfer of transfers)transfer.more()
+   tell('library',{song:Tracks.at(-1)})
+  }
+  return {send,stop,add,time:()=>now()+delta}
+ }
+ return {code,valid,limit,near,position,authority,connect}
+})()
+if(typeof module!=='undefined')module.exports=ClubRoom

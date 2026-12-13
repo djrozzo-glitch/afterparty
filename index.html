@@ -1,60 +1,95 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
+<!doctype html>
+<html lang="ru"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#110d0b">
-<meta name="description" content="Ты диджей в опустевшем клубе PHASE. За три минуты найди шесть вещей и успей к выходу. Квест от первого лица и свободная прогулка.">
-<title>После сета · PHASE</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c1616'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23ff562b'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=3">
+<meta name="theme-color" content="#090812">
+<meta name="description" content="Виртуальный ночной клуб PHASE. Открой комнату для друзей, выходи на танцпол или сыграй сет на двух деках.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2313101c'/%3E%3Cpath d='M4 23 10 9M12 23 18 9M20 23 26 9' stroke='%23ff562b' stroke-width='5'/%3E%3C/svg%3E">
+<title>Afterparty · PHASE Live</title>
+<link rel="stylesheet" href="live.css?v=5">
 </head>
 <body>
-<canvas id="view" tabindex="0" aria-label="Клуб PHASE"></canvas>
-<header id="brand"><svg viewBox="0 0 30 26" width="30" height="26" fill="currentColor"><path d="M1 22 9 4h5L6 22zm8 0 8-18h5l-8 18zm8 0 8-18h5l-8 18z"/></svg>PHASE</header>
-<section id="menu">
- <div id="copy">
-  <small id="eyebrow">06:47 &nbsp; / &nbsp; AFTER HOURS</small>
-  <h1 id="title">После сета</h1>
-  <p id="story">Ты диджей. Вышел из туалета, а в клубе уже никого. Найди шесть своих вещей и успей к выходу. Через три минуты придут уборщицы.</p>
-  <div id="meta" hidden></div>
-  <div id="choices">
-   <button id="go">Начать квест</button>
-   <button id="walk">Свободная прогулка</button>
-   <button id="back" class="link" hidden>В меню</button>
-  </div>
- </div>
- <nav id="spots" aria-label="Выбор места" hidden>
-  <button>01 Танцпол</button><button>02 Пульт</button><button>03 Балкон</button><button>04 Лаунж</button><button>05 Санузел</button><button>06 Бар</button>
- </nav>
- <div id="help">
-  <span><kbd>WASD</kbd> ходьба</span><span><kbd>Shift</kbd> бег</span><span><kbd>Мышь</kbd> обзор</span>
-  <span class="gameKeys"><kbd>E</kbd> взять</span><span class="gameKeys"><kbd>H</kbd> подсказка</span>
-  <span><kbd>F</kbd> фонарь</span><span><kbd>Esc</kbd> пауза</span>
- </div>
- <div id="mobile">Веди пальцем слева, чтобы идти, справа — чтобы осмотреться. Нажми на название вещи рядом с ней.</div>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+ <symbol id="invite" viewBox="0 0 24 24"><path d="M9 15l6-6m-5.5-.5 3.2-3.2a4.25 4.25 0 1 1 6 6l-3.2 3.2m-7  -5-3.2 3.2a4.25 4.25 0 1 0 6 6l3.2-3.2"/></symbol>
+ <symbol id="chat" viewBox="0 0 24 24"><path d="M4 16a8.8 8.8 0 0 1-1-4c0-5 4-9 9-9s9 4 9 9-4 9-9 9a9.3 9.3 0 0 1-4-1l-5 1Z"/><path d="M8 11h8m-8 4h5"/></symbol>
+ <symbol id="exit" viewBox="0 0 24 24"><path d="M14 4H4v16h10m-3-8h10m-4-4 4 4-4 4"/></symbol>
+ <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+ <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+ <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Zm13 1 5 5m0-5-5 5"/></symbol>
+ <symbol id="dance" viewBox="0 0 24 24"><circle cx="12" cy="4" r="2"/><path d="M3 7l7 3 4-1 6-6m-7 6-2 6-5 6m5-6 6 1 2 5"/></symbol>
+ <symbol id="disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M6.5 12A5.5 5.5 0 0 1 12 6.5m5.5 5.5a5.5 5.5 0 0 1-5.5 5.5"/></symbol>
+ <symbol id="group" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 5a3 3 0 0 1 0 6m2 3c3 1 4 3 4 6"/></symbol>
+</svg>
+<canvas id="view" aria-label="Клуб PHASE" tabindex="0"></canvas>
+<section id="lobby">
+ <header><div class="brand"><svg viewBox="0 0 30 26"><path d="M1 22 9 4h5L6 22zm8 0 8-18h5l-8 18zm8 0 8-18h5l-8 18z"/></svg>PHASE</div><span class="live">LIVE</span>
+ <div class="break"></div><a href="quest.html">Квест «После сета»</a></header>
+ <main id="hero">
+  <div class="over"><span class="spark"></span>02:00 &nbsp; / &nbsp; НОЧНОЙ КЛУБ</div>
+  <h1>Afterparty<span>.</span></h1>
+  <p>Собери друзей на танцполе или сыграй свой сет.</p>
+  <div class="choices"><button class="hot" id="create"><svg><use href="#plus"/></svg>Создать комнату</button>
+   <button id="join"><svg><use href="#invite"/></svg>Войти по коду</button></div>
+ </main>
+ <div id="floorline"><span>До 15 гостей &nbsp; · &nbsp; Без регистрации</span>
+ <button id="listen"><svg><use href="#sound"/></svg><span>Послушать сет</span><i class="bars"></i></button></div>
+ <form hidden id="setup">
+  <button type="button" class="plain" id="cancel">Назад</button>
+  <h2 id="door">Новая комната</h2>
+  <label for="nick">Твой ник</label><input id="nick" placeholder="Например, Rozzo" autocomplete="nickname" maxlength="18">
+  <div id="codeBox" hidden><label for="code">Код или ссылка</label><input id="code" placeholder="Код комнаты" autocapitalize="characters" autocomplete="off" spellcheck="false"></div>
+  <label>Образ <span id="styleName"></span></label><div id="looks" role="group" aria-label="Выбор образа"></div>
+  <button id="enter" class="hot" type="submit">Открыть клуб</button>
+  <small id="policy"></small><div id="error" role="alert"></div>
+ </form>
 </section>
-<div id="hud" hidden>
- <div id="inventory">
-  <button id="bag" aria-expanded="true" aria-controls="items"><span>МОИ ВЕЩИ</span><b id="score">0 / 6</b></button>
-  <ul id="items"></ul>
+<section hidden id="session">
+ <div id="labels"></div>
+ <div id="hudtop">
+  <button id="share" title="Пригласить друзей"><svg><use href="#invite"/></svg><span id="roomID"></span></button>
+  <button id="who" aria-label="Список гостей"><svg><use href="#group"/></svg><span id="count"></span></button>
+  <div class="break"></div>
+  <button id="library" aria-label="Музыка комнаты" title="Музыка комнаты"><svg><use href="#disc"/></svg><span>Треки</span></button>
+  <button id="volume" aria-label="Выключить звук"><svg><use href="#sound"/></svg></button>
+  <button id="showChat" aria-label="Чат"><svg><use href="#chat"/></svg></button>
+  <button id="quit" aria-label="Выйти из клуба"><svg><use href="#exit"/></svg></button>
  </div>
- <div id="timer"><span id="time">03:00</span><span id="label">ДО УБОРКИ</span><i id="progress"></i></div>
- <div id="pins"></div>
- <div id="guide" hidden><svg id="arrow" viewBox="0 0 30 30" fill="currentColor"><path d="M15 2 26 27 15 21 4 27Z"/></svg><div><b id="destination"></b><span id="detail"></span></div></div>
- <div id="notice" role="status" hidden></div>
- <button id="action" hidden><kbd>E</kbd><span></span></button>
- <button id="hint"><kbd>H</kbd><span>Подсказка</span></button>
-</div>
-<aside>
- <button id="sound" class="circle" aria-label="Выключить звук" title="Звук · M">
-  <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path id="silent" d="m16 10 5 5m0-5-5 5"/></svg>
- </button>
- <button id="torch" class="circle" hidden aria-label="Фонарь" title="Фонарь · F"><svg viewBox="0 0 24 24"><path d="m3 17 8-8h5l2 2v3L9 22zM12 8l2-2 6 6-2 2M17 4l1-2m3 5 2-1M20 4l2-2"/></svg></button>
- <button id="pause" class="circle" hidden aria-label="Пауза" title="Пауза · Esc"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></svg></button>
-</aside>
-<div id="load" role="status"><strong>PHASE</strong><span>Открываем клуб…</span></div>
-<script src="quest.js?v=4"></script>
-<script src="haven.js"></script>
-<script src="phase.js?v=4"></script>
-</body></html>
+ <div id="inviteBox" class="pane" hidden><b>Пригласить друзей</b><input readonly aria-label="Ссылка на комнату" id="roomLink"><button class="hot" id="copy">Копировать ссылку</button><small id="network"></small></div>
+ <div id="roster" class="pane" hidden></div>
+ <div id="songs" class="pane" hidden>
+   <div class="bar"><b>Музыка комнаты</b><button class="plain" id="closeSongs" aria-label="Закрыть треки"><svg><use href="#x"/></svg></button></div>
+   <div id="catalog"></div>
+   <form id="import">
+    <small>Гости получат копию MP3 через прямое соединение. Выбирай только музыку, которой можешь делиться. До 3 файлов по 12 МБ, каждый до 6 минут.</small>
+    <input id="mp3" aria-label="Файл MP3" required type="file" accept=".mp3,audio/mpeg">
+    <div class="bar"><label for="tempo">BPM</label><input id="tempo" type="number" step=".1" value="124" required min="50" max="240"><button class="hot" id="addSong">Добавить в зал</button></div>
+    <small id="fileStatus" role="status"></small>
+   </form>
+   <small id="guestHelp">Организатор может добавить свои MP3. За пультом они появятся в списке каждой деки.</small>
+ </div>
+ <div id="chatPanel" class="pane" hidden>
+  <div class="bar"><b>Чат комнаты</b><button class="plain" id="closeChat" aria-label="Закрыть чат"><svg><use href="#x"/></svg></button></div>
+  <div id="messages" role="log"></div>
+  <form id="post"><input id="say" placeholder="Напиши в чат…" aria-label="Сообщение" maxlength="180" autocomplete="off"><button type="submit" class="hot">Отправить</button></form>
+ </div>
+ <div id="msg" role="status" hidden></div>
+ <div id="hudbottom">
+  <div id="now"><i class="bars"></i><div><b id="track"></b><span id="artist"></span></div></div>
+  <div id="actions"><button id="move"><svg><use href="#dance"/></svg><span>Танцевать</span><kbd>Space</kbd></button>
+   <button id="booth"><svg><use href="#disc"/></svg><span>К пульту</span><kbd>E</kbd></button>
+  </div>
+  <div id="instructions"><span>WASD · Ходьба</span><span>Зажми мышь для обзора</span></div>
+ </div>
+ <section id="mixer" class="pane" hidden aria-label="Диджейский пульт">
+  <div class="bar"><b><em>LIVE</em> <span id="djName"></span></b><small id="line"></small><button class="plain" id="give">Завершить сет</button><button class="plain" id="fold" aria-label="Свернуть пульт"><svg><use href="#x"/></svg></button></div>
+  <div id="decks"></div>
+  <label class="fade">A<input type="range" min="0" max="1" step=".01" id="fade" aria-label="Кроссфейдер">B</label>
+ </section>
+ <div id="confirm" class="pane" hidden><h3 id="exitHead"></h3><p id="exitInfo"></p><div class="choices"><button id="stay">Остаться</button><button id="leave" class="hot">Выйти</button></div></div>
+</section>
+<div id="load" role="status"><b>PHASE</b> Открываем клуб…</div>
+<script src="quest.js?v=4"></script><script src="haven.js"></script>
+<script src="peer.min.js"></script><script src="tracks.js?v=5"></script><script src="library.js?v=5"></script><script src="room.js?v=5"></script>
+<script src="sound.js?v=5"></script><script src="people.js?v=5"></script><script src="mixer.js?v=5"></script><script src="live.js?v=5"></script>
+<script src="phase.js?v=5"></script></body></html>

@@ -1,0 +1,406 @@
+function PhaseLive({canvas,frame}){
+ const {sin,cos,PI}=Math,wall=()=>performance.now()
+ const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a'],styles=['Бомбер','Деним','Ультрафиолет','Мята','Песок','Фуксия']
+ const guest=()=>({x:0,y:-9.75,yaw:0,pitch:.055,dance:0,walk:false,stride:0})
+ let session=null,online=false,isHost=false,self=guest(),myID,style=0,people=[],dj=null,queue=[],mix=null,mode='home',muted=false,preview=false
+ let nextSend=0,lastPose='',msgTimeout,keys={},joy=[0,0],previewStart=0,lastFrame=0
+ const remotes=new Map(),contacts=new Map()
+ const near=()=>ClubRoom.near(self)
+ const send=m=>session?.send(m)
+ const now=()=>session?.time()??wall()
+ const sound=clubAudio(toast),mixer=clubMixer(sound,send)
+ const label=p=>p?.name||'Гость'
+ const find=id=>people.find(p=>p.id===id)
+ function toast(s,duration=3200){
+  $('msg').hidden=false;$('msg').textContent=s
+  clearTimeout(msgTimeout);msgTimeout=setTimeout(()=>$('msg').hidden=true,duration)
+ }
+ function resetInput(){keys={};contacts.clear();joy=[0,0]}
+ const sym=(id,key)=>$(id).querySelector('use').setAttribute('href','#'+key)
+ document.querySelectorAll('.bars').forEach(el=>{
+  for(let i=0;i<11;i++){const bar=document.createElement('i');bar.style.setProperty('--n',i);el.append(bar)}
+ })
+ try{$('nick').value=localStorage.getItem('phase-nick')||'';style=+localStorage.getItem('phase-fit')||0;if(!colors[style])style=0}catch{}
+ function look(n){
+  style=n;$('styleName').textContent=styles[n]
+  Array.from($('looks').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===style)))
+ }
+ for(let i=0;i<colors.length;i++){
+  const el=document.createElement('button');el.type='button';el.style.setProperty('--dye',colors[i])
+  el.setAttribute('aria-label',styles[i]);el.onclick=()=>look(i);$('looks').append(el)
+ }
+ look(style)
+ function togglePreview(){
+  preview=!preview
+  if(preview){
+   sound.open();sound.mute(false);sound.start(wall);sound.distance(0,-4)
+   const d={at:wall(),pos:0,rate:1,gain:.65,bass:0,mid:0,high:0}
+   previewStart=d.at
+   sound.set({decks:[{...d,on:true,track:0},{...d,on:false,track:1}],fade:0})
+  }else sound.stop()
+  $('listen').classList.toggle('on',preview);sym('listen',preview?'silent':'sound')
+  $('listen').querySelector('span').textContent=preview?'Остановить сет':'Послушать сет'
+ }
+ $('listen').onclick=togglePreview
+ function menu(create,code=''){
+  isHost=create;mode='setup'
+  $('setup').hidden=false;$('lobby').classList.add('setup');$('codeBox').hidden=create
+  $('door').textContent=create?'Новая комната':'Вход в клуб'
+  $('enter').disabled=false;$('enter').textContent=create?'Открыть клуб':'Войти в клуб'
+  $('policy').textContent=create?'Приглашай друзей по ссылке. Вечеринка идёт, пока эта вкладка открыта.':'Соединение с организатором через WebRTC. Входи по приглашению от знакомых.'
+  $('error').textContent='';$('code').value=code
+ }
+ $('create').onclick=()=>menu(true)
+ $('join').onclick=()=>menu(false)
+ function resetLink(){history.replaceState(null,'',location.pathname+location.search)}
+ function cancel(){
+  session?.stop();session=null;ClubLibrary.clear();mode='home';resetLink()
+  $('lobby').classList.remove('setup');$('setup').hidden=true
+ }
+ $('cancel').onclick=cancel
+ function parseCode(s){return s.trim().split('#room=').pop().toUpperCase().replace(/[\s-]/g,'')}
+ function invited(){
+  if(location.hash.startsWith('#room=')&&!online){session?.stop();session=null;menu(false,parseCode(location.hash))}
+ }
+ invited();window.addEventListener('hashchange',invited)
+ $('setup').onsubmit=e=>{
+  e.preventDefault()
+  const room=isHost?ClubRoom.code():parseCode($('code').value)
+  if(!ClubRoom.valid(room)){$('error').textContent='Введи 10 символов кода или вставь ссылку.';return}
+  const name=$('nick').value.trim()||'Гость '+room.slice(-3)
+  try{localStorage.setItem('phase-nick',name);localStorage.setItem('phase-fit',style)}catch{}
+  if(preview)togglePreview()
+  sound.open();sound.mute(muted)
+  $('error').textContent='';$('enter').disabled=true;$('enter').textContent='Подключение…'
+  session=ClubRoom.connect({room,create:isHost,profile:{name,style},event:receive})
+ }
+ const panels=['inviteBox','roster','songs','chatPanel','confirm']
+ function panel(id){
+  const opening=id&&$(id).hidden
+  for(const key of panels)$(key).hidden=!(opening&&id===key)
+  resetInput()
+  if(opening&&id==='chatPanel'){
+   $('showChat').classList.remove('unread');$('say').focus();$('messages').scrollTop=$('messages').scrollHeight
+  }else $('say').blur()
+  if(opening&&id==='inviteBox')$('roomLink').select()
+ }
+ function consoleOpen(on){
+  if(on){panel();resetInput()}
+  $('mixer').hidden=!on;$('session').classList.toggle('mixing',on)
+ }
+ function enter({room,id}){
+  online=true;mode='play';myID=id;self=guest();self.style=style
+  lastPose='';nextSend=0;people=[];mix=null;dj=null;queue=[]
+  $('lobby').hidden=true;$('session').hidden=false
+  $('roomID').textContent=room;history.replaceState(null,'','#room='+room)
+  $('roomLink').value=location.href
+  $('messages').replaceChildren();$('showChat').classList.remove('unread')
+  $('say').value='';$('network').textContent='Ссылка даёт доступ к комнате. Отправляй её только знакомым.'
+  sound.start(now);sound.distance(self.x,self.y);resetInput()
+  canvas.focus()
+  library()
+  toast(isHost?'Комната открыта. Нажми на код вверху, чтобы пригласить друзей.':'Ты в клубе. Нажми E, чтобы подойти к пульту.',4700)
+ }
+ function leave(message){
+  const room=$('roomID').textContent
+  session?.stop();session=null;online=false;mode='home';mix=null
+  mixer.reset();sound.stop();sound.clear();ClubLibrary.clear();mixer.refresh();$('import').reset();$('fileStatus').textContent='';$('addSong').disabled=false;resetInput();panel();consoleOpen(false)
+  remotes.clear();$('labels').replaceChildren();$('session').hidden=true;$('lobby').hidden=false
+  $('msg').hidden=true
+  if(message){menu(isHost,isHost?'':room);$('error').textContent=message}
+  else cancel()
+ }
+ function peers(players){
+  for(const p of players){
+   if(p.id===myID)continue
+   if(!remotes.has(p.id)){
+    const el=document.createElement('span');$('labels').append(el)
+    remotes.set(p.id,{...p,el,stride:0})
+   }
+  }
+  for(const [id,p] of remotes)if(!players.some(a=>a.id===id)){p.el.remove();remotes.delete(id)}
+  people=players
+ }
+ function transport(state){
+  mix=state;sound.set(mix);mixer.update(mix)
+  const audible=mix.decks.filter((d,i)=>d.on&&d.gain>0&&(i?mix.fade>.012:mix.fade<.988))
+  $('track').textContent=audible.map(d=>Tracks[d.track].name).join(' × ')||'Пауза'
+  $('now').classList.toggle('paused',!audible.length)
+  $('artist').textContent=dj?'DJ '+label(find(dj)):'Автосет · PHASE'
+ }
+ function peopleList(){
+  $('count').textContent=people.length+' / 15';$('roster').replaceChildren()
+  for(const p of people){
+   const el=document.createElement('div')
+   el.textContent=(p.id===dj?'DJ · ':'')+p.name+(p.id===myID?' (ты)':'')+(p.id===1?' · организатор':'')+(queue.includes(p.id)?' · №'+(queue.indexOf(p.id)+1):'')
+   $('roster').append(el)
+  }
+  $('line').textContent=queue.length?'Следом · '+label(find(queue[0])):''
+ }
+ function receive(m){
+  if(m.t==='error'){
+   if(online)leave(m.message)
+   else{ClubLibrary.clear();session=null;menu(isHost,$('code').value);$('error').textContent=m.message}
+  }
+  if(m.t==='joined'){enter(m);return}
+  if(!online)return
+  if(m.t==='library'){library();if(m.song)toast('Добавлено в зал · '+m.song.name);return}
+  if(m.t==='signal'){
+   if(!m.online)toast('Связь с PeerJS прервалась. Ждём восстановления сети.')
+   return
+  }
+  if(m.t==='poses')peers(m.people)
+  if(m.t==='state'){
+   const first=!people.length,previous=dj,oldQueue=queue
+   if(!first){
+    const fresh=m.people.find(p=>!find(p.id)),gone=people.find(p=>!m.people.some(n=>n.id===p.id))
+    if(fresh)toast(fresh.name+' в клубе')
+    if(gone)toast(gone.name+' покидает клуб')
+   }
+   peers(m.people);dj=m.dj;queue=m.queue.slice()
+   if(first)Object.assign(self,find(myID))
+   if(dj===myID&&previous!==myID){
+    atBooth();self.dance=0
+    $('djName').textContent='DJ '+label(self);consoleOpen(true);$('msg').hidden=true
+   }else if(previous===myID&&dj!==myID){consoleOpen(false)
+    if(self.y>10&&Math.abs(self.x)<1.1){
+     Object.assign(self,{x:1.75,y:7.17,yaw:-.31,pitch:.19});pose(true);sound.distance(self.x,self.y)
+    }
+    toast('Сет завершён')}
+   else if(dj&&previous!==dj)toast('За пультом '+label(find(dj)))
+   if(queue.includes(myID)&&!oldQueue.includes(myID))toast('Ты в очереди. Оставайся у пульта.')
+   peopleList();transport(m.mix);actions()
+  }
+  if(m.t==='mix')transport(m.mix)
+  if(m.t==='say'){
+   const el=document.createElement('div'),b=document.createElement('b')
+   b.textContent=m.name+'  ';el.append(b,document.createTextNode(m.text));$('messages').append(el)
+   if($('messages').children.length>80)$('messages').firstChild.remove()
+   $('messages').scrollTop=$('messages').scrollHeight
+   if($('chatPanel').hidden&&m.id!==myID){toast(m.name+' · '+m.text);$('showChat').classList.add('unread')}
+  }
+ }
+ function library(){
+  mixer.refresh()
+  $('import').hidden=!isHost||Tracks.length>=ClubLibrary.initial+ClubLibrary.max
+  $('guestHelp').hidden=isHost
+  $('catalog').replaceChildren()
+  Tracks.forEach((s,i)=>{
+   const el=document.createElement('div'),detail=document.createElement('small')
+   detail.textContent=s.pending?'Загрузка…':s.bpm+' BPM'
+   el.append(document.createTextNode(s.name),detail);$('catalog').append(el)
+  })
+ }
+ $('library').onclick=()=>panel('songs')
+ $('closeSongs').onclick=()=>panel()
+ $('import').onsubmit=async e=>{
+  e.preventDefault()
+  const file=$('mp3').files[0],bpm=+$('tempo').value,origin=session
+  if(!file||!isHost||!session)return
+  const status=$('fileStatus')
+  if(file.size>ClubLibrary.limit||!file.name.toLowerCase().endsWith('.mp3')){
+   status.textContent='Выбери MP3 до 12 МБ.';return
+  }
+  $('addSong').disabled=true;status.textContent='Проверяю аудио…'
+  try{
+   const bytes=new Uint8Array(await file.arrayBuffer())
+   const duration=await sound.inspect(bytes)
+   if(session!==origin)return
+   if(!Number.isFinite(duration)||duration>360||duration<1){status.textContent='Длительность от секунды до шести минут.';return}
+   origin.add(file.name.slice(0,-4),bpm,bytes)
+   $('import').reset();status.textContent='Трек доступен на обеих деках.'
+  }catch{if(session===origin)status.textContent='Не удалось прочитать файл. Попробуй другой MP3.'}
+  finally{if(session===origin)$('addSong').disabled=false}
+ }
+ $('share').onclick=()=>panel('inviteBox')
+ $('who').onclick=()=>panel('roster')
+ $('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('roomLink').value);panel();toast('Ссылка скопирована')}
+  catch{$('roomLink').select();$('network').textContent='Скопируй выделенную ссылку вручную.'}
+ }
+ $('showChat').onclick=()=>panel('chatPanel')
+ $('closeChat').onclick=()=>panel()
+ $('post').onsubmit=e=>{
+  e.preventDefault()
+  const text=$('say').value.trim()
+  if(text){send({t:'say',text});$('say').value='';$('say').focus()}
+ }
+ $('quit').onclick=()=>{
+  $('exitHead').textContent=isHost?'Завершить вечеринку?':'Покинуть клуб?'
+  $('exitInfo').textContent=isHost?'Комната закроется для всех гостей.':'По ссылке можно вернуться, пока комната открыта.'
+  panel('confirm')
+ }
+ $('stay').onclick=()=>panel()
+ $('leave').onclick=()=>leave()
+ window.addEventListener('pagehide',()=>{if(session)leave()})
+ $('volume').onclick=()=>{
+  muted=!muted;sound.mute(muted)
+  sym('volume',muted?'silent':'sound');$('volume').setAttribute('aria-label',muted?'Включить звук':'Выключить звук')
+ }
+ function pose(force=false){
+  const p={t:'move',x:+self.x.toFixed(3),y:+self.y.toFixed(3),yaw:+self.yaw.toFixed(3)}
+  const key=JSON.stringify(p)
+  if(force||lastPose!==key){lastPose=key;send(p)}
+ }
+ function dance(d){
+  self.dance=d;send({t:'dance',d});actions()
+ }
+ function actions(){
+  const booth=$('booth'),waiting=queue.indexOf(myID)
+  const caption=dj===myID?'Открыть пульт':waiting>=0?'Выйти из очереди · '+(waiting+1):!near()?'К пульту':dj?'В очередь':'Начать сет'
+  const move=['Танцевать','Грув','Руки вверх','Два шага'][self.dance]
+  if(booth.querySelector('span').textContent!==caption)booth.querySelector('span').textContent=caption
+  booth.classList.toggle('hot',near())
+  $('move').hidden=dj===myID
+  $('move').querySelector('span').textContent=move;$('move').classList.toggle('hot',!!self.dance)
+ }
+ function atBooth(){
+  Object.assign(self,{x:0,y:10.73,yaw:Math.PI,pitch:-.305,dance:0});pose(true);sound.distance(self.x,self.y)
+ }
+ $('move').onclick=()=>{
+  if(dj===myID)return
+  dance((self.dance+1)%4)
+  if(self.dance)toast('Ещё раз — другой танец. Шаг остановит танец.',2000)
+ }
+ $('booth').onclick=()=>{
+  if(dj===myID){consoleOpen(true);return}
+  if(queue.includes(myID)){send({t:'release'});return}
+  if(!near()){
+   if(self.dance)dance(0)
+   Object.assign(self,{x:(myID%5-2)*.66,y:7.16,yaw:-(myID%5-2)*.13,pitch:.23})
+   pose(true);actions();sound.distance(self.x,self.y)
+   toast(dj?'Пульт занят. Нажми E, чтобы встать в очередь.':'Нажми E, чтобы начать сет.')
+   return
+  }
+  pose(true);send({t:'booth'})
+ }
+ $('give').onclick=()=>send({t:'release'})
+ $('fold').onclick=()=>consoleOpen(false)
+ function held(){return !$('mixer').hidden||panels.some(id=>!$(id).hidden)}
+ function esc(){
+  if(!online){if(mode==='setup')cancel();return}
+  if(panels.some(id=>!$(id).hidden))panel()
+  else if(!$('mixer').hidden)consoleOpen(false)
+  else $('quit').click()
+ }
+ window.onkeydown=e=>{
+  if(e.code==='Escape'&&!e.repeat){esc();return}
+  if(!online||e.target.matches('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return
+  if(e.code==='Enter'&&!e.repeat&&$('confirm').hidden){e.preventDefault();panel('chatPanel');return}
+  if(held()){
+   if(e.code==='KeyE'&&!$('mixer').hidden)consoleOpen(false)
+   return
+  }
+  keys[e.code]=1
+  if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.code))e.preventDefault()
+  if(e.repeat)return
+  if(e.code==='KeyM')$('volume').click()
+  if(e.code==='KeyE')$('booth').click()
+  if(e.code==='Space')$('move').click()
+ }
+ window.onkeyup=e=>keys[e.code]=0
+ window.onblur=resetInput
+ document.addEventListener('visibilitychange',()=>{resetInput();if(online&&!document.hidden){sound.open();sound.check()}})
+ canvas.onpointerdown=e=>{
+  if(!online)return
+  if(held()){if($('confirm').hidden)esc();return}
+  canvas.focus();canvas.setPointerCapture(e.pointerId)
+  contacts.set(e.pointerId,[e.clientX,e.clientY,e.pointerType==='touch'&&e.clientX<innerWidth*.46])
+ }
+ canvas.onpointermove=e=>{
+  const p=contacts.get(e.pointerId)
+  if(!p||held())return
+  const dx=e.clientX-p[0],dy=e.clientY-p[1]
+  if(p[2])joy=[dx/41,-dy/41]
+  else{self.yaw+=dx*.0046;self.pitch=Math.min(1.3,Math.max(-1.3,self.pitch-dy*.0046));p[0]=e.clientX;p[1]=e.clientY}
+ }
+ canvas.onpointerup=canvas.onpointercancel=e=>{if(contacts.get(e.pointerId)?.[2])joy=[0,0];contacts.delete(e.pointerId)}
+ function move(dt,t){
+  const k=key=>keys[key]||0
+  let f=k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown')+joy[1]
+  let r=k('KeyD')-k('KeyA')+joy[0]
+  self.yaw+=(k('ArrowRight')-k('ArrowLeft'))*dt*1.94
+  self.walk=false
+  if((f||r)&&!held()){
+   if(self.dance)dance(0)
+   const speed=k('ShiftLeft')||k('ShiftRight')||Math.hypot(...joy)>1.65?4.65:2.87
+   const steps=Math.max(1,Math.ceil(speed*dt/.075)),step=dt*speed/steps/Math.max(1,Math.hypot(f,r))
+   const a=sin(self.yaw),b=cos(self.yaw),dx=(f*a+r*b)*step,dy=(f*b-r*a)*step
+   const was=near()
+   for(let j=0;j<steps;j++){
+    if(Quest.walkable(self.x,self.y,self.x+dx,self.y))self.x+=dx
+    if(Quest.walkable(self.x,self.y,self.x,self.y+dy))self.y+=dy
+   }
+   if(was!==near())actions()
+   self.walk=true;self.stride+=dt*speed*3.92
+   sound.distance(self.x,self.y)
+  }
+  if(t>nextSend){pose();nextSend=t+65}
+ }
+ function remotePose(p,dt,beat,cam){
+  const a=remotes.get(p.id),distance=Math.hypot(p.x-a.x,p.y-a.y)
+  const f=distance>1.3?1:1-Math.exp(-dt*13)
+  a.x+=(p.x-a.x)*f;a.y+=(p.y-a.y)*f;a.stride+=distance*f*4.2
+  a.yaw+=Math.atan2(sin(p.yaw-a.yaw),cos(p.yaw-a.yaw))*f
+  a.walk=distance>.065;a.dance=p.dance;a.dj=p.id===dj;a.beat=beat
+  a.z=Quest.ground(a.x,a.y)
+  if(!Number.isFinite(a.z))a.z=Quest.ground(p.x,p.y)
+  const [x,y,z,yaw,pitch]=cam,dx=a.x-x,dy=a.y-y,dz=a.z+1.91-z,u=dx*sin(yaw)+dy*cos(yaw)
+  const depth=u*cos(pitch)+dz*sin(pitch),zoom=Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth)),focal=.565*innerWidth*zoom
+  const sx=innerWidth*.5+(dx*cos(yaw)-dy*sin(yaw))*focal/depth
+  const sy=innerHeight*.5-(dz*cos(pitch)-u*sin(pitch))*focal/depth
+  const visible=depth>.5&&depth<14&&sx>15&&sx<innerWidth-15&&sy>0&&sy<innerHeight&&
+   (y< -12)===(a.y< -12)&&(y>=-12||(x<0)===(a.x<0))
+  a.el.hidden=!visible
+  if(visible){
+   const name=(a.dj?'DJ · ':'')+a.name
+   if(a.el.textContent!==name)a.el.textContent=name
+   a.el.style.transform='translate('+sx+'px,'+sy+'px) translate(-50%,-100%)'
+   a.el.style.borderBottom='2px solid '+colors[a.style]
+  }
+  return a
+ }
+ const crowd=[[-4.3,2.1],[-3.4,1.52],[-2.2,2.6],[1.49,3.8],[3.3,3.5],[-3.25,4.23],[.36,5.17],[-1.28,5.78],[2.43,6.27],[3.72,.34],[-1.84,-.32],[.55,.61],[2.16,-1.69],[-3.77,-2.61],[-.64,-2.16],[4.84,5.9],[-6.45,.65],[4.02,-2.13],[6.76,3.17],[-4.1,-.28],[-1.34,3.75],[.61,-4.47],[-5.66,2.74],[1.46,2.07]]
+ function scene(t){
+  requestAnimationFrame(scene)
+  if(document.hidden||t-lastFrame<(online?16:33))return
+  const dt=Math.max(.001,Math.min(.08,(t-lastFrame)/1000))
+  lastFrame=t
+  const time=now(),s=time*.001
+  let cam,beat=(preview?(time-previewStart)*.001:s)*Tracks[0].bpm/60,power=.62,figures=[]
+  if(online){
+   move(dt,t);mixer.tick(time);sound.check()
+   const d=mix.decks[0],e=mix.decks[1]
+   const main=(d.on?d.gain*(1-mix.fade):0)>=(e.on?e.gain*mix.fade:0)?d:e
+   power=main.on?Math.min(1,(d.on?d.gain*(1-mix.fade):0)+(e.on?e.gain*mix.fade:0)):0
+   beat=power>.003?ClubRoom.position(main,time)*Tracks[main.track].bpm/60:s*.25
+   const z=Quest.ground(self.x,self.y)
+   cam=[self.x,self.y,z+1.61+(self.walk?.017*sin(self.stride*2):0),self.yaw,self.pitch]
+   if(self.dance){
+    let dist=0
+    for(let i=1;i<=27;i++){
+     const x=self.x-sin(self.yaw)*i*.09,y=self.y-cos(self.yaw)*i*.09
+     if(!Quest.walkable(self.x,self.y,x,y))break
+     dist=i*.09
+    }
+    if(dist>.47){
+     cam=[self.x-dist*sin(self.yaw),self.y-dist*cos(self.yaw),z+1.4,self.yaw,-.168]
+     figures.push({...self,z,beat})
+    }
+   }
+   for(const p of people)if(p.id!==myID)figures.push(remotePose(p,dt,beat,cam))
+  }else if(mode==='setup'){
+   const narrow=innerWidth<=720
+   cam=[0,-7.2,narrow?1.26:1.24,0,narrow?-.25:-.03]
+   figures.push({id:1,x:narrow?0:.72,y:narrow?-5.75:-5.34,z:0,yaw:3.34+.1*sin(s),style,dance:1,beat})
+  }else cam=[2.92+.19*cos(s*.13),-8.45,1.61,-.389+.015*sin(s*.16),.143]
+  for(let i=0;i<crowd.length;i++){
+   const [x,y]=crowd[i]
+   if(online&&(Math.hypot(x-cam[0],y-cam[1])<1.32||Math.hypot(x-self.x,y-self.y)<.8||people.some(p=>Math.hypot(x-p.x,y-p.y)<.57)))continue
+   figures.push({id:-(i+1),x,y,z:Quest.ground(x,y),style:(i*5+2+Math.floor(i/6))%6,npc:true,dance:1+(i+Math.floor(i/4))%3,yaw:sin(i*4.77)*.95-(x*.077),beat:beat*(i%4===0?.5:1)})
+  }
+  if(!online)figures.push({id:-27,x:.14,y:10.15,z:.68,yaw:PI,dj:true,npc:true,style:1,beat})
+  frame(cam,figures,s,power*Math.pow(.5+.5*cos(beat*2*PI),4))
+ }
+ requestAnimationFrame(scene)
+}

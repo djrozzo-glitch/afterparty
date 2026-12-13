@@ -48,6 +48,36 @@ vec3 proj(vec3 p){return vec3((p.y+.68*p.x)/19.,(p.z+.382*p.x-4.)/9.,p.x*.1)*.5+
 float sun(vec3 p){return texture(sunMap,proj(p)-vec3(0,0,.0013));}
 float noise(vec2 p){return texture(grain,p/256.).r;}
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+uniform bool night;
+uniform vec3 show; // time, beat accent, movement
+float beam(vec3 E,vec3 D,float len,vec3 start,vec3 axis,float spread){
+ vec3 ray=normalize(axis),q=E-start;
+ float a=dot(D,ray),c=dot(q,ray),t=clamp((c*a-dot(q,D))/max(.001,1.-a*a),0.,len);
+ float depth=clamp(c+t*a,0.,20.);
+ float r=.041+spread*depth;
+ vec3 v=q+t*D-depth*ray;
+ float u=dot(v,v)/(r*r);
+ return (exp(-u*2.)+.07*exp(-u*.21))*(.2+.8/(1.+r*r))*(1.-smoothstep(14.,21.,depth))*smoothstep(-.1,.4,depth)*smoothstep(0.,2.,t);
+}
+vec3 fogLight(vec3 E,vec3 D,float len){
+ float t=show.x*.58,b=show.y;
+ vec3 power=vec3(0.);
+ for(int j=0;j<2;j++){
+  float s=j==0?1.:-1.;
+  vec3 start=vec3(4.86*s,5.65,6.06);
+  vec3 axis=vec3(s*(-.41+.36*sin(t+.9*s)),-1.,-.43+.12*cos(t*.81));
+  vec3 tint=j==0?vec3(.18,.29,1.):vec3(.24,.56,1.);
+  power+=tint*beam(E,D,len,start,axis,.063)*(.76+.3*b);
+  power+=tint*beam(E,D,len,start+vec3(-s*.4,0.,0.),axis+vec3(-s*.35,0.,.04),.024)*(.4+.26*b);
+  vec3 emitter=vec3(3.96*s,8.27,4.14);
+  for(int k=-1;k<=1;k++){
+   float w=float(k);
+   vec3 aim=vec3(s*(-.26+.26*sin(t*.71)+w*.215),-1.,-.075+.096*cos(t+s+w*.82));
+   power+=vec3(1.,.017,.055)*beam(E,D,len,emitter,aim,.005)*(.82+.23*b);
+  }
+ }
+ return power;
+}
 float sq(vec3 v){return dot(v,v);}
 void main(){
  if(I==64)discard;
@@ -207,6 +237,42 @@ void main(){
  if(I==21)col=vec3(.69,.54,.39);
  float dist=length(E-P);
  if(torch && pass==2)col+=vec3(1.,.92,.76)*(m.rgb+.04)*smoothstep(.898,.984,dot(D,front))*28./(1.+dist*dist*.28);
+ if(night){
+  float t=show.x,beat=show.y;
+  vec3 ice=vec3(.105,.22,1.),flame=vec3(1.,.016,.031);
+  vec3 blue=ice*(.44+.35*beat)*max(0.,.7-.58*n.x+.34*n.z)*side;
+  vec3 pink=flame*(.24+.38*beat)*max(.12,.74+.79*n.y+.16*n.z);
+  float sweep=sin(.59*P.y-1.42*P.x+t*1.41);
+  vec3 lit=blue+pink+vec3(.062,.04,.16)+stage*flame*(.67+beat*.38);
+  lit+=vec3(1.,.15,.048)*bar*.79;
+  lit+=ice*max(0.,sweep-.48)*.74;
+  lit+=vec3(.84,.24,.31)*(.14+.24*beat)/(1.+sq(P-vec3(0.,9.,2.8)));
+  lit=mix(lit,mix(coldLight*.5,warmLight*.63,lounge),annex);
+  if(I==36)lit+=vec3(.15,.09,.18);
+  vec3 base=m.rgb*k*lit;
+  base+=vec3(.13,.25,.93)*pow(max(0.,-refl.x),14.)*.115*side;
+  base+=flame*pow(max(0.,refl.y),9.)*(.041+.069*stage);
+  if(I>=40)base+=col*vec3(.15,.105,.225);
+  if(I>=22&&I<=25)base=m.rgb*(.25*blue+flame*pow(max(0.,refl.y),8.)*3.+ice*pow(abs(refl.x),12.)*3.+vec3(.54,.51,1.)*pow(max(0.,sin(15.*refl.z+t*2.)),22.)*2.);
+  if(I==2||I==3||I==28||I==29){
+   vec3 shine=texture(mirrorMap,uv+(vec2(noise(p*24.),noise(p*16.))-.5)*(I==3?.003:.013),I==3?.62:1.26).rgb;
+   base+=shine*shine*(I==3?.75:.36+.25*f);
+   base+=flame*exp(-.64*abs(P.x))*.22*(f+beat)*max(0.,refl.y)*(1.-annex);
+  }
+  if(m.w>0.)base=m.rgb*m.w*.85;
+  if(I==15)base=vec3(10.,.18,.19);
+  if(I==16)base*=.49;
+  if(I==19||I==20||I==21)base=ice*(I==19?.22:.044);
+  if(I==60||I==63)base+=vec3(2.,.28,.071)*bulbPower;
+  if(pass==2){
+    float air=min(dist*.055,1.);
+    base+=mix(vec3(.032,.026,.13)*side+flame*.08*smoothstep(-.8,1.,D.y),vec3(.038,.013,.043),annex)*air;
+    if(P.y> -12. || E.y> -12.)base+=fogLight(E,D,dist);
+    base+=flame*.13*exp(-.31*length(P-vec3(0.,10.8,5.2)));
+  }
+  frag=vec4(sqrt(base/(.87+base)),opacity);
+  return;
+ }
  float haze=0.;
  if(pass==2){
  float j=hash(gl_FragCoord.xy);
@@ -260,7 +326,9 @@ const [bytes,gear,props]=await Promise.all([
  atlas.decode(),surface.decode(),detail.decode()
 ])
 const pickupRanges=[[0, 12720], [12720, 504], [13224, 1764], [14988, 2964], [17952, 4632], [22584, 0], [22584, 144]]
-let job=null
+let job=null,actors=null
+const night=typeof PhaseLive!=='undefined'
+g.uniform1i(U('night'),night?1:0)
 // Separate the translucent print layer from the opaque venue before upload.
 const transparent=i=>i===36||i===58
 const packed=new Uint8Array(bytes.length+gear.length)
@@ -342,6 +410,7 @@ function draw(target,pass){
    g.drawArraysInstanced(g.TRIANGLES,first,count,n)
  }
  g.bindVertexArray(null)
+ if(actors&&pass){actors.draw(pass,w,h);g.useProgram(main)}
  if(pass && printCount){
    g.enable(g.BLEND);g.depthMask(false)
    g.blendFuncSeparate(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA,g.ONE,g.ONE_MINUS_SRC_ALPHA)
@@ -356,7 +425,7 @@ bind(0,null);bind(1,null);draw(sh,0);bind(1,sh.t)
 let scene,reflection
 function resize(){
  for(let tgt of [scene,reflection])if(tgt){g.deleteRenderbuffer(tgt.fb.rb);g.deleteTexture(tgt.t);g.deleteFramebuffer(tgt.fb)}
- let scale=Math.min(devicePixelRatio,1500/innerWidth,980/innerHeight)
+ let scale=Math.min(devicePixelRatio,(night?1344:1500)/innerWidth,(night?880:980)/innerHeight)
  c.width=2*Math.ceil(innerWidth*scale/2);c.height=2*Math.ceil(innerHeight*scale/2)
  scene=target(c.width,c.height);reflection=target(c.width/2,c.height/2)
 }
@@ -373,12 +442,24 @@ jump(0)
 function render(){
  g.useProgram(main)
  let a=Math.sin(yaw),b=Math.cos(yaw),d=Math.cos(pitch),e=Math.sin(pitch)
- g.uniform1f(U('elapsed'),job?Math.max(0,Math.floor((Q.limit-job.remaining(performance.now()))/1000)):0)
+ g.uniform1f(U('elapsed'),night?-17220:job?Math.max(0,Math.floor((Q.limit-job.remaining(performance.now()))/1000)):0)
  g.uniform3f(U('eye'),x,y,z);g.uniform3f(U('rightV'),b,-a,0);g.uniform3f(U('front'),a*d,b*d,e);g.uniform3f(U('upV'),-a*e,-b*e,d);g.uniform1i(U('torch'),torch)
  g.clearColor(1,.94,.85,1);bind(0,null);draw(reflection,1);draw(scene,2)
  g.bindFramebuffer(F,null);g.useProgram(post);g.disable(g.DEPTH_TEST);g.drawArrays(g.TRIANGLES,0,3)
 }
 
+if(night){
+ actors=clubPeople(g,program)
+ function frame(cam,figures,t,beat){
+  ;[x,y,z,yaw,pitch]=cam
+  actors.prepare(figures,cam,t,beat)
+  g.useProgram(main);g.uniform3f(U('show'),t,beat,0)
+  render()
+ }
+ onresize=resize;resize();PhaseLive({canvas:c,frame})
+ $('load').classList.add('ready');$('load').setAttribute('aria-hidden','true')
+ return
+}
 function audio(){
  if(!window.AudioContext)return
  if(!ac){
