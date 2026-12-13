@@ -314,20 +314,21 @@ const atlas=new Image(),surface=new Image(),detail=new Image()
 atlas.src="ink.png"
 surface.src="surface.jpg"
 detail.src="detail.jpg"
-async function unpack(name){
+async function unpack(name,unit=42){
  const response=await fetch(name)
  if(!response.ok)throw Error('Не удалось загрузить '+name)
  const bytes=new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
- if(!bytes.length||bytes.length%42)throw Error('Повреждена модель '+name)
+ if(!bytes.length||bytes.length%unit)throw Error('Повреждена модель '+name)
  return bytes
 }
-const [bytes,gear,props]=await Promise.all([
+const night=typeof PhaseLive!=='undefined'
+const [bytes,gear,props,cast]=await Promise.all([
  unpack('club.bin?v=4'),unpack('gear.bin?v=4'),unpack('props.bin'),
+ night?unpack('cast.bin?v=6',1):null,
  atlas.decode(),surface.decode(),detail.decode()
 ])
 const pickupRanges=[[0, 12720], [12720, 504], [13224, 1764], [14988, 2964], [17952, 4632], [22584, 0], [22584, 144]]
 let job=null,actors=null
-const night=typeof PhaseLive!=='undefined'
 g.uniform1i(U('night'),night?1:0)
 // Separate the translucent print layer from the opaque venue before upload.
 const transparent=i=>i===36||i===58
@@ -449,7 +450,7 @@ function render(){
 }
 
 if(night){
- actors=clubPeople(g,program)
+ actors=clubPeople(g,program,cast)
  function frame(cam,figures,t,beat){
   ;[x,y,z,yaw,pitch]=cam
   actors.prepare(figures,cam,t,beat)

@@ -15,12 +15,16 @@ const ClubRoom=(()=>{
   const mix={decks:[deck(0,true),deck(1,false)],fade:0}
   const roster=()=>[...people.values()]
   function all(msg){for(const link of links.values())link.send(msg)}
-  function snapshot(){all({t:'state',people:roster(),dj,queue,mix,now:clock()});changed=false}
+  function snapshot(){
+   // Addresses come from the established data channels, never from a guest's profile.
+   const addresses=Object.fromEntries([...links].map(([id,l])=>[id,l.address]))
+   all({t:'state',people:roster(),dj,queue,mix,addresses,now:clock()});changed=false
+  }
   function promote(){
    dj=null
    while(queue.length&&!dj){
     const id=queue.shift()
-    if(near(people.get(id)))dj=id
+    if(near(people.get(id))){dj=id;people.get(id).dance=0}
    }
   }
   function release(id){
@@ -31,16 +35,16 @@ const ClubRoom=(()=>{
    if(!links.delete(id))return
    people.delete(id);release(id);snapshot()
   }
-  function join(profile,send,close=()=>{}){
+  function join(profile,send,close=()=>{},address=''){
    if(people.size>=limit){send({t:'error',message:'В зале уже 15 человек'});return null}
    const id=++serial
    const nick=clean(profile?.name,18)||'Гость'
    const same=roster().some(p=>p.name===nick)
    const spot=Array.from({length:15},(_,j)=>j).find(s=>!roster().some(p=>p.spot===s))
    const p={id,name:same?nick+' · '+id:nick,style:Number.isInteger(profile?.style)?clamp(profile.style,0,5):0,spot,
-    x:[0,-1.38,1.38,-2.74,2.74][spot%5],y:-9.75+Math.floor(spot/5)*1.12,yaw:0,dance:0}
+    x:[0,-1.38,1.38,-2.74,2.74][spot%5],y:-9.75+Math.floor(spot/5)*1.12,yaw:0,dance:0,mic:false}
    const t=clock()
-   people.set(id,p);links.set(id,{send,close,seen:t,chat:-500,window:t,count:0})
+   people.set(id,p);links.set(id,{address,send,close,seen:t,chat:-500,window:t,count:0})
    send({t:'welcome',id,now:t});snapshot()
    return id
   }
@@ -56,8 +60,10 @@ const ClubRoom=(()=>{
     if(![m.x,m.y,m.yaw].every(Number.isFinite)||!Number.isFinite(ground(m.x,m.y)))return
     p.x=m.x;p.y=m.y;p.yaw=m.yaw%(Math.PI*2);changed=true
     if(!near(p)&&(dj===id||queue.includes(id))){release(id);snapshot()}
+   }else if(m.t==='mic'){
+    if(typeof m.on==='boolean'&&p.mic!==m.on){p.mic=m.on;snapshot()}
    }else if(m.t==='dance'){
-    if(Number.isInteger(m.d)&&m.d>=0&&m.d<=3){p.dance=m.d;changed=true}
+    if(id!==dj&&Number.isInteger(m.d)&&m.d>=0&&m.d<=5){p.dance=m.d;changed=true}
    }else if(m.t==='say'){
     const text=clean(m.text,180)
     if(text&&t-link.chat>=420){link.chat=t;all({t:'say',id,name:p.name,text})}
@@ -151,7 +157,7 @@ const ClubRoom=(()=>{
      guest=hub.join(m.profile,msg=>{
       write(msg)
       if(msg.t==='welcome'){transfers.add(transfer);transfer.hello()}
-     },()=>c.close())
+     },()=>c.close(),c.peer)
     }else if(guest&&m?.t==='receipt')transfer.ack(m)
     else if(guest)hub.recv(guest,m)
    })
@@ -169,7 +175,7 @@ const ClubRoom=(()=>{
      if(done||ready)return
      if(create){
       hub=authority(Tracks,Quest.ground)
-      id=hub.join(profile,receive);interval=setInterval(hub.tick,80)
+      id=hub.join(profile,receive,undefined,peer.id);interval=setInterval(hub.tick,80)
      }else{
       conn=peer.connect(key,{serialization:'json',reliable:true})
       conn.on('open',()=>{
@@ -210,7 +216,7 @@ const ClubRoom=(()=>{
    for(const transfer of transfers)transfer.more()
    tell('library',{song:Tracks.at(-1)})
   }
-  return {send,stop,add,time:()=>now()+delta}
+  return {send,stop,add,peer:()=>peer,time:()=>now()+delta}
  }
  return {code,valid,limit,near,position,authority,connect}
 })()

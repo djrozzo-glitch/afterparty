@@ -85,3 +85,88 @@ verify(first);verify(receiver())
 assert.throws(()=>Library.add('Too many',122,new Uint8Array(100)))
 Library.clear();assert.equal(Tracks.length,4)
 console.log('PASS all MP3 chunks byte-for-byte, late join, library size and cleanup')
+
+const Voice=require('./voice.js'),Rig=require('./rig.js')
+const {gunzipSync}=require('node:zlib')
+const cast=gunzipSync(fs.readFileSync(root+'cast.bin'))
+assert.equal(cast.toString('ascii',0,4),'PH06')
+let offset=4,count
+for(let m=0;m<12;m++){
+ const n=cast.readUInt32LE(offset),ix=cast.readUInt32LE(offset+4)
+ assert(n>0&&n<65536&&ix%3===0)
+ if(m%2)assert(ix<count/2)
+ count=ix;offset+=8
+ for(let v=0;v<n;v++,offset+=16){
+  assert(cast[offset+13]<15&&cast[offset+14]<15)
+  assert(cast[offset+12]<=5)
+ }
+ for(let k=0;k<ix;k++,offset+=2)assert(cast.readUInt16LE(offset)<n)
+}
+assert.equal(offset,cast.length)
+const motions=new Set()
+for(let mode=0;mode<8;mode++){
+ const h={id:1,x:0,y:0,z:0,yaw:0,walk:mode===6,dance:mode<6?mode:0,dj:mode===7}
+ const w=Rig.weights(h);assert.equal(w[mode],1)
+ for(let tick=0;tick<96;tick++){
+  h.beat=tick/12;h.stride=h.beat*Math.PI
+  const pose=Rig.pose(h,h.beat/2,w,new Float32Array(240))
+  assert(pose.every(Number.isFinite))
+  for(let i=0;i<240;i+=16){
+   assert.equal(pose[i+15],1)
+   assert(Math.abs(Math.hypot(...pose.slice(i,i+3))-1)<.03)
+  }
+  if(!tick)motions.add(pose.join())
+ }
+}
+assert.equal(motions.size,8)
+console.log('PASS 6 outfits, two levels of detail, valid joint and mesh indices, 8 distinct poses')
+
+const listener={x:0,y:0,yaw:0}
+const field=(x,y)=>Voice.spatial(listener,{x,y},Quest.ground)
+assert(field(2,0).pan>0&&field(-2,0).pan<0)
+assert(field(2,0).volume>field(5,0).volume)
+assert.equal(field(7,0).volume,0)
+assert.equal(field(0,0).volume,1)
+listener.yaw=Math.PI
+assert(field(2,0).pan<0)
+assert.equal(Voice.spatial({x:-2,y:-10,yaw:0},{x:-2,y:-14},Quest.ground).volume,0)
+assert(Voice.spatial({x:-5.8,y:-10,yaw:0},{x:-5.8,y:-14},Quest.ground).volume>0)
+const callRoom=Room.authority(Tracks,Quest.ground)
+let state
+callRoom.join({},m=>{if(m.t==='state')state=structuredClone(m)},undefined,'host')
+callRoom.join({mic:true,address:'bogus'},()=>{},undefined,'verified')
+assert.equal(state.addresses[2],'verified')
+assert.equal(state.people[1].mic,false)
+callRoom.recv(2,{t:'mic',id:1,on:true})
+assert.deepEqual(state.people.map(p=>p.mic),[false,true])
+callRoom.recv(2,{t:'dance',d:5})
+callRoom.recv(2,{t:'dance',d:6})
+callRoom.recv(2,{t:'mic',on:false})
+assert.equal(state.people[1].dance,5)
+assert.equal(state.people[1].mic,false)
+callRoom.leave(2)
+assert.equal(state.addresses[2],undefined)
+console.log('PASS stereo, radius, walls, doors, roster identities, voice and dance flags')
+
+async function testConsent(){
+ const {EventEmitter}=require('node:events')
+ const peer=new EventEmitter(),sent=[]
+ let captureCount=0,stopped=0,finish,issue
+ const node=()=>({connect(){return node()},disconnect(){},threshold:{},ratio:{}})
+ const ac={destination:{},createGain:node,createDynamicsCompressor:node,resume:()=>Promise.resolve()}
+ const vc=Voice.create({session:{peer:()=>peer,send:m=>sent.push(m)},id:1,ac,ground:Quest.ground,position:()=>listener,duck(){},
+  request(){captureCount++;return new Promise(ok=>finish=ok)},update(s){issue=s.problem}})
+ let rejected=false
+ peer.emit('call',{peer:'unknown',close(){rejected=true}})
+ assert(rejected);assert.equal(captureCount,0)
+ const opening=vc.toggle()
+ assert.equal(captureCount,1)
+ vc.hide()
+ finish({getTracks:()=>[{stop(){stopped++}}]})
+ await opening
+ assert.equal(stopped,1);assert.equal(sent.length,0)
+ assert(issue.length>0)
+ vc.stop();assert.equal(peer.listenerCount('call'),0)
+ console.log('PASS microphone stays off on arrival, unknown call, cancellation and late permission')
+}
+testConsent().catch(e=>{console.error(e);process.exit(1)})

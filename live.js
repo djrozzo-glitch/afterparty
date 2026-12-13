@@ -6,6 +6,14 @@ function PhaseLive({canvas,frame}){
  let nextSend=0,lastPose='',msgTimeout,keys={},joy=[0,0],previewStart=0,lastFrame=0
  const remotes=new Map(),contacts=new Map()
  const near=()=>ClubRoom.near(self)
+ let orbit=0
+ const moves=['Танцевать','Грув','Руки вверх','Два шага','Шаффл','Волна']
+ for(const [i,title] of moves.entries()){
+  const b=document.createElement('button')
+  b.textContent=i?title:'Стоп';b.title=i?String(i)+' · '+title:'Остановить танец'
+  b.onclick=()=>dance(i)
+  $('dances').append(b)
+ }
  const send=m=>session?.send(m)
  const now=()=>session?.time()??wall()
  const sound=clubAudio(toast),mixer=clubMixer(sound,send)
@@ -74,10 +82,53 @@ function PhaseLive({canvas,frame}){
   $('error').textContent='';$('enter').disabled=true;$('enter').textContent='Подключение…'
   session=ClubRoom.connect({room,create:isHost,profile:{name,style},event:receive})
  }
- const panels=['inviteBox','roster','songs','chatPanel','confirm']
+ let voice,lastNearby=''
+ function voices({mic,pending,problem,near,talkers,connected}){
+  const btn=$('voiceBtn'),toggle=$('micToggle'),status=$('micStatus')
+  if(mic!==btn.classList.contains('armed'))sym('voiceBtn',mic?'micIcon':'micOff')
+  btn.classList.toggle('armed',mic);btn.classList.toggle('talking',talkers.has(myID))
+  btn.title=mic?'Микрофон включён · V':'Голосовой чат · V'
+  toggle.classList.toggle('armed',mic);toggle.setAttribute('aria-pressed',String(mic))
+  function write(el,s){if(el.textContent!==s)el.textContent=s}
+  write(toggle.querySelector('span'),mic?'Выключить микрофон':pending?'Отменить':'Включить микрофон')
+  status.classList.toggle('issue',!!problem)
+  write(status,problem||(pending?'Разреши доступ к микрофону в браузере':mic?
+   (talkers.has(myID)?'Ты говоришь':'Микрофон включён')+' · На связи '+connected:
+   muted||!+$('voiceLevel').value?'Голоса выключены':'Ты только слушаешь'))
+  for(const [id,p] of remotes)p.el.classList.toggle('talking',talkers.has(id))
+  const key=JSON.stringify(near),list=$('neighbors')
+  if(key!==lastNearby){
+   lastNearby=key;list.replaceChildren()
+   if(!near.length){
+    const empty=document.createElement('small');empty.textContent='Рядом пока никого нет';list.append(empty)
+   }
+   for(const p of near){
+    const row=document.createElement('div'),name=document.createElement('span'),mute=document.createElement('button')
+    row.className='bar';name.textContent=p.name
+    name.title=p.mic?(p.linked?'Микрофон включён':'Подключение…'):'Слушает'
+    mute.className='plain';mute.textContent=p.blocked?'Слышать':'Заглушить'
+    mute.setAttribute('aria-label',mute.textContent+' · '+p.name)
+    mute.onclick=()=>voice?.block(p.id)
+    row.append(name,mute);list.append(row)
+   }
+  }
+  near.forEach((p,i)=>list.children[i].classList.toggle('talking',talkers.has(p.id)))
+ }
+ function voiceVolume(){
+  const v=+$('voiceLevel').value
+  $('voicePercent').textContent=v+'%';voice?.level(v/100,muted)
+ }
+ $('voiceLevel').oninput=voiceVolume
+ $('voiceBtn').onclick=()=>panel('voicePanel')
+ $('closeVoice').onclick=()=>panel()
+ $('micToggle').onclick=()=>voice?.toggle()
+ const panels=['inviteBox','roster','songs','chatPanel','voicePanel','confirm']
  function panel(id){
   const opening=id&&$(id).hidden
+  $('session').classList.toggle('has-panel',!!opening)
+  $('msg').hidden=true
   for(const key of panels)$(key).hidden=!(opening&&id===key)
+  $('voiceBtn').setAttribute('aria-expanded',String(!$('voicePanel').hidden))
   resetInput()
   if(opening&&id==='chatPanel'){
    $('showChat').classList.remove('unread');$('say').focus();$('messages').scrollTop=$('messages').scrollHeight
@@ -97,12 +148,16 @@ function PhaseLive({canvas,frame}){
   $('messages').replaceChildren();$('showChat').classList.remove('unread')
   $('say').value='';$('network').textContent='Ссылка даёт доступ к комнате. Отправляй её только знакомым.'
   sound.start(now);sound.distance(self.x,self.y);resetInput()
+  lastNearby=''
+  voice=ClubVoice.create({session,id,ac:sound.context(),ground:Quest.ground,position:()=>self.dance?{...self,yaw:self.yaw+orbit}:self,update:voices,duck:sound.speech})
+  voiceVolume()
   canvas.focus()
   library()
   toast(isHost?'Комната открыта. Нажми на код вверху, чтобы пригласить друзей.':'Ты в клубе. Нажми E, чтобы подойти к пульту.',4700)
  }
  function leave(message){
   const room=$('roomID').textContent
+  voice?.stop();voice=null
   session?.stop();session=null;online=false;mode='home';mix=null
   mixer.reset();sound.stop();sound.clear();ClubLibrary.clear();mixer.refresh();$('import').reset();$('fileStatus').textContent='';$('addSong').disabled=false;resetInput();panel();consoleOpen(false)
   remotes.clear();$('labels').replaceChildren();$('session').hidden=true;$('lobby').hidden=false
@@ -149,7 +204,7 @@ function PhaseLive({canvas,frame}){
    if(!m.online)toast('Связь с PeerJS прервалась. Ждём восстановления сети.')
    return
   }
-  if(m.t==='poses')peers(m.people)
+  if(m.t==='poses'){peers(m.people);voice?.sync(people)}
   if(m.t==='state'){
    const first=!people.length,previous=dj,oldQueue=queue
    if(!first){
@@ -169,7 +224,7 @@ function PhaseLive({canvas,frame}){
     toast('Сет завершён')}
    else if(dj&&previous!==dj)toast('За пультом '+label(find(dj)))
    if(queue.includes(myID)&&!oldQueue.includes(myID))toast('Ты в очереди. Оставайся у пульта.')
-   peopleList();transport(m.mix);actions()
+   peopleList();transport(m.mix);actions();voice?.sync(people,m.addresses)
   }
   if(m.t==='mix')transport(m.mix)
   if(m.t==='say'){
@@ -234,7 +289,7 @@ function PhaseLive({canvas,frame}){
  $('leave').onclick=()=>leave()
  window.addEventListener('pagehide',()=>{if(session)leave()})
  $('volume').onclick=()=>{
-  muted=!muted;sound.mute(muted)
+  muted=!muted;sound.mute(muted);voiceVolume()
   sym('volume',muted?'silent':'sound');$('volume').setAttribute('aria-label',muted?'Включить звук':'Выключить звук')
  }
  function pose(force=false){
@@ -242,13 +297,32 @@ function PhaseLive({canvas,frame}){
   const key=JSON.stringify(p)
   if(force||lastPose!==key){lastPose=key;send(p)}
  }
+ function behind(angle){
+  let dist=0
+  const steps=Math.min(53,Math.max(28,Math.ceil(innerWidth/innerHeight*21)))
+  for(let i=1;i<=steps;i++){
+   const x=self.x-sin(angle)*i*.09,y=self.y-cos(angle)*i*.09
+   if(!Quest.walkable(self.x,self.y,x,y))break
+   dist=i*.09
+  }
+  return dist
+ }
  function dance(d){
+  if(dj===myID)return
+  if(d&&!self.dance){
+   orbit=0
+   if(behind(self.yaw)<2.05)for(const a of [PI,PI/2,-PI/2]){
+    if(behind(self.yaw+a)>behind(self.yaw+orbit))orbit=a
+   }
+  }
   self.dance=d;send({t:'dance',d});actions()
  }
  function actions(){
   const booth=$('booth'),waiting=queue.indexOf(myID)
   const caption=dj===myID?'Открыть пульт':waiting>=0?'Выйти из очереди · '+(waiting+1):!near()?'К пульту':dj?'В очередь':'Начать сет'
-  const move=['Танцевать','Грув','Руки вверх','Два шага'][self.dance]
+  const move=moves[self.dance]
+  $('dances').hidden=!self.dance
+  for(const [i,b] of Array.from($('dances').children).entries())b.setAttribute('aria-pressed',String(i===self.dance))
   if(booth.querySelector('span').textContent!==caption)booth.querySelector('span').textContent=caption
   booth.classList.toggle('hot',near())
   $('move').hidden=dj===myID
@@ -259,15 +333,16 @@ function PhaseLive({canvas,frame}){
  }
  $('move').onclick=()=>{
   if(dj===myID)return
-  dance((self.dance+1)%4)
-  if(self.dance)toast('Ещё раз — другой танец. Шаг остановит танец.',2000)
+  dance((self.dance+1)%6)
+  if(self.dance===1)toast('Потяни, чтобы повернуть камеру. Шаг остановит танец.',2600)
  }
  $('booth').onclick=()=>{
   if(dj===myID){consoleOpen(true);return}
   if(queue.includes(myID)){send({t:'release'});return}
   if(!near()){
    if(self.dance)dance(0)
-   Object.assign(self,{x:(myID%5-2)*.66,y:7.16,yaw:-(myID%5-2)*.13,pitch:.23})
+   const side=myID%2?1:-1
+   Object.assign(self,{x:side*(1.34+.48*(Math.floor(myID/2)%3)),y:10.66,yaw:-side*2.08,pitch:-.244})
    pose(true);actions();sound.distance(self.x,self.y)
    toast(dj?'Пульт занят. Нажми E, чтобы встать в очередь.':'Нажми E, чтобы начать сет.')
    return
@@ -286,6 +361,7 @@ function PhaseLive({canvas,frame}){
  window.onkeydown=e=>{
   if(e.code==='Escape'&&!e.repeat){esc();return}
   if(!online||e.target.matches('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return
+  if(e.code==='KeyV'&&!e.repeat&&$('confirm').hidden){$('voiceBtn').click();return}
   if(e.code==='Enter'&&!e.repeat&&$('confirm').hidden){e.preventDefault();panel('chatPanel');return}
   if(held()){
    if(e.code==='KeyE'&&!$('mixer').hidden)consoleOpen(false)
@@ -296,11 +372,12 @@ function PhaseLive({canvas,frame}){
   if(e.repeat)return
   if(e.code==='KeyM')$('volume').click()
   if(e.code==='KeyE')$('booth').click()
+  if(/^Digit[1-5]$/.test(e.code))dance(Number(e.code.slice(-1)))
   if(e.code==='Space')$('move').click()
  }
  window.onkeyup=e=>keys[e.code]=0
  window.onblur=resetInput
- document.addEventListener('visibilitychange',()=>{resetInput();if(online&&!document.hidden){sound.open();sound.check()}})
+ document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)voice?.hide();else if(online){sound.open();sound.check()}})
  canvas.onpointerdown=e=>{
   if(!online)return
   if(held()){if($('confirm').hidden)esc();return}
@@ -312,7 +389,11 @@ function PhaseLive({canvas,frame}){
   if(!p||held())return
   const dx=e.clientX-p[0],dy=e.clientY-p[1]
   if(p[2])joy=[dx/41,-dy/41]
-  else{self.yaw+=dx*.0046;self.pitch=Math.min(1.3,Math.max(-1.3,self.pitch-dy*.0046));p[0]=e.clientX;p[1]=e.clientY}
+  else{
+   if(self.dance)orbit+=dx*.009
+   else{self.yaw+=dx*.0046;self.pitch=Math.min(1.3,Math.max(-1.3,self.pitch-dy*.0046))}
+   p[0]=e.clientX;p[1]=e.clientY
+  }
  }
  canvas.onpointerup=canvas.onpointercancel=e=>{if(contacts.get(e.pointerId)?.[2])joy=[0,0];contacts.delete(e.pointerId)}
  function move(dt,t){
@@ -343,6 +424,7 @@ function PhaseLive({canvas,frame}){
   a.x+=(p.x-a.x)*f;a.y+=(p.y-a.y)*f;a.stride+=distance*f*4.2
   a.yaw+=Math.atan2(sin(p.yaw-a.yaw),cos(p.yaw-a.yaw))*f
   a.walk=distance>.065;a.dance=p.dance;a.dj=p.id===dj;a.beat=beat
+  if(a.dj&&Math.abs(p.x)<.4&&p.y>10.2){a.y=10.14;a.walk=false}
   a.z=Quest.ground(a.x,a.y)
   if(!Number.isFinite(a.z))a.z=Quest.ground(p.x,p.y)
   const [x,y,z,yaw,pitch]=cam,dx=a.x-x,dy=a.y-y,dz=a.z+1.91-z,u=dx*sin(yaw)+dy*cos(yaw)
@@ -377,27 +459,23 @@ function PhaseLive({canvas,frame}){
    const z=Quest.ground(self.x,self.y)
    cam=[self.x,self.y,z+1.61+(self.walk?.017*sin(self.stride*2):0),self.yaw,self.pitch]
    if(self.dance){
-    let dist=0
-    for(let i=1;i<=27;i++){
-     const x=self.x-sin(self.yaw)*i*.09,y=self.y-cos(self.yaw)*i*.09
-     if(!Quest.walkable(self.x,self.y,x,y))break
-     dist=i*.09
-    }
+    const angle=self.yaw+orbit,dist=behind(angle)
     if(dist>.47){
-     cam=[self.x-dist*sin(self.yaw),self.y-dist*cos(self.yaw),z+1.4,self.yaw,-.168]
+     cam=[self.x-dist*sin(angle),self.y-dist*cos(angle),z+1.25,angle,innerWidth<=720?-.047:-.015]
      figures.push({...self,z,beat})
     }
    }
    for(const p of people)if(p.id!==myID)figures.push(remotePose(p,dt,beat,cam))
   }else if(mode==='setup'){
    const narrow=innerWidth<=720
-   cam=[0,-7.2,narrow?1.26:1.24,0,narrow?-.25:-.03]
-   figures.push({id:1,x:narrow?0:.72,y:narrow?-5.75:-5.34,z:0,yaw:3.34+.1*sin(s),style,dance:1,beat})
+   cam=[0,-7.2,narrow?1.16:1.11,0,narrow?-.34:-.05]
+   figures.push({id:0,preview:true,x:narrow?0:.89,y:narrow?-5.72:-4.8,z:0,yaw:(narrow?PI:3.48)+.18*sin(s),style,dance:1,beat})
   }else cam=[2.92+.19*cos(s*.13),-8.45,1.61,-.389+.015*sin(s*.16),.143]
   for(let i=0;i<crowd.length;i++){
    const [x,y]=crowd[i]
    if(online&&(Math.hypot(x-cam[0],y-cam[1])<1.32||Math.hypot(x-self.x,y-self.y)<.8||people.some(p=>Math.hypot(x-p.x,y-p.y)<.57)))continue
-   figures.push({id:-(i+1),x,y,z:Quest.ground(x,y),style:(i*5+2+Math.floor(i/6))%6,npc:true,dance:1+(i+Math.floor(i/4))%3,yaw:sin(i*4.77)*.95-(x*.077),beat:beat*(i%4===0?.5:1)})
+   if(mode==='setup'&&y< -3.2)continue
+   figures.push({id:-(i+1),x,y,z:Quest.ground(x,y),style:(i*5+2+Math.floor(i/6))%6,npc:true,dance:1+(i+Math.floor(i/4)*2)%5,yaw:sin(i*4.77)*.95-(x*.077),beat:beat*(i%4===0?.5:1)+(i%3)*2})
   }
   if(!online)figures.push({id:-27,x:.14,y:10.15,z:.68,yaw:PI,dj:true,npc:true,style:1,beat})
   frame(cam,figures,s,power*Math.pow(.5+.5*cos(beat*2*PI),4))

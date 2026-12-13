@@ -184,3 +184,29 @@ input[type=range]::-moz-range-thumb{background:var(--color,#fff);border:none;bor
 #now .bars{flex-shrink:0}
 @media(max-width:720px){#library span{display:none}#hudtop #library{padding:0;width:37px}#hudtop #share svg{display:none} #now{max-width:100%}}
 @media(max-width:370px){#hudtop #who svg{display:none}#hudtop #who{padding:0 6px}}
+#hudtop #voiceBtn{position:relative;width:44px;padding:0}
+#voiceBtn[aria-expanded=true]{border-color:#fff9}
+#voiceBtn.armed,#micToggle.armed{background:#75f0c2;color:#041c18}
+#voiceBtn.talking{box-shadow:0 0 0 4px #75f0c253,0 0 23px #75f0c260}
+#voicePanel{right:var(--pad);top:calc(var(--pad) + 56px);width:min(346px,100% - var(--pad) * 2);max-height:calc(100dvh - var(--pad) * 2 - 68px);overflow:auto;z-index:5}
+#voicePanel small{margin-top:7px}
+#micToggle{width:100%;margin-top:15px;height:44px}
+#voicePanel #micStatus{font-size:13px;margin:9px 0 19px;text-align:center}
+#voicePanel #micStatus.issue{color:#ffb198}
+#voiceLevel{margin:8px 0;--color:#75f0c2}
+#voicePercent{font:13px var(--mono);color:#abf0db}
+#neighbors{margin-top:12px;border-top:1px solid var(--line);padding-top:7px;font-size:14px}
+#neighbors .bar span{overflow-wrap:anywhere}
+#neighbors button{font-size:13px;color:#c8c3d5}
+#neighbors .talking,#labels span.talking{color:#88f5c8}
+#neighbors .bar span:before,#labels span.talking:before{content:'';display:inline-block;width:7px;height:7px;border-radius:100%;background:#90859c;margin-right:8px;vertical-align:2px}
+#neighbors .talking span:before,#labels span.talking:before{background:#75f0c2;box-shadow:0 0 9px #64ffc7}
+@media(max-width:720px){#hudtop #voiceBtn{width:37px}#hudtop #who svg{display:none}#hudtop .break{display:none}#hudtop #who{margin-right:auto}#hudtop button{flex-shrink:0}}
+@media(max-width:410px){#hudtop #volume,#hudtop #showChat,#hudtop #quit,#hudtop #voiceBtn,#hudtop #library{width:33px}#hudtop #share{padding:0 7px;font-size:11px}#hudtop #who{padding:0 5px}}
+@media(max-width:356px){#hudtop{gap:2px;left:6px;right:6px}#hudtop #volume,#hudtop #showChat,#hudtop #quit,#hudtop #voiceBtn,#hudtop #library{width:30px}}
+#dances{position:absolute;display:flex;gap:4px;bottom:calc(var(--pad) + 60px);left:50%;transform:translateX(-50%);white-space:nowrap;max-width:96vw;padding:4px;background:#0e0a19d1;border:1px solid #fff3;border-radius:26px;backdrop-filter:blur(16px);pointer-events:auto}
+#dances button{height:34px;background:none;border:0;padding:0 12px;font-size:13px;font-weight:500;backdrop-filter:none}
+#dances button[aria-pressed=true]{background:var(--paper);color:#140c12}
+#dances button:first-child{color:#ff997f}
+#session.mixing #dances,#session.has-panel #msg{display:none}
+@media(max-width:720px){#dances{bottom:calc(var(--pad) + 122px);gap:1px;width:max-content}#dances button{font-size:clamp(10px,2.95vw,13px);padding:0 1.2vw}}

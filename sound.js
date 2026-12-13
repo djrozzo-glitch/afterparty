@@ -2,6 +2,7 @@
 function clubAudio(report){
  let ac,master,filter,bus,mix,active=false,muted=false,when,where=[0,-10],lastCheck=0
  const cache=new Map(),chains=[]
+ let duck=1
  function open(){
   if(!ac){
    ac=new AudioContext()
@@ -74,7 +75,7 @@ function clubAudio(report){
   if(!ac)return
   const annex=y< -12,far=Math.min(1,Math.hypot(x,9-y)/22)
   filter.frequency.setTargetAtTime(annex?(x<0?860:330):18500-10500*far,ac.currentTime,.14)
-  master.gain.setTargetAtTime(!active||muted?0:(annex?.28:.68-.22*far),ac.currentTime,.12)
+  master.gain.setTargetAtTime(!active||muted?0:duck*(annex?.28:.68-.22*far),ac.currentTime,.12)
  }
  function check(){
   if(!active||!mix||!ac||ac.state!=='running'||when()-lastCheck<1600)return
@@ -88,7 +89,8 @@ function clubAudio(report){
   })
  }
  return {open,start(clock){when=clock;active=true;lastCheck=0;distance(...where)},
-  set(state){mix=state;apply()},distance,check,
+  set(state){mix=state;apply()},distance,check,context:()=>ac,
+  speech(on){const next=on?.49:1;if(next!==duck){duck=next;distance(...where)}},
   mute(value){muted=value;if(!value)open();distance(...where)},
   info:i=>cache.get(i),
   async inspect(bytes){
