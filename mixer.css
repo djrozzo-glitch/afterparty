@@ -4,7 +4,7 @@
  --brushed:conic-gradient(from 25deg,#161719,#55565b 8%,#151518 19%,#090a0b 28%,#2c2d30 35%,#101113 44%,#57595c 54%,#292a2c 60%,#0a0b0c 72%,#252628 80%,#47484c 87%,#161719);
  container-type:inline-size;left:50%;bottom:max(15px,env(safe-area-inset-bottom));transform:translateX(-50%);
  width:min(1220px,96vw,135dvh);max-height:calc(100dvh - 88px);padding:0;
- background:#16171a;border:1px solid #676769;border-radius:20px;overflow:auto;scrollbar-width:thin;
+ background:#16171a;border:1px solid #676769;border-radius:20px;overflow:hidden auto;scrollbar-width:thin;
  box-shadow:inset 0 1px 0 #ffffff31,0 3px 0 1px #0f0f10,0 6px 0 #050505,0 13px 20px #000b,0 0 50px #10020e66;
  text-shadow:none;color:var(--silver);font-family:'Helvetica Neue',Arial,sans-serif;
  -webkit-tap-highlight-color:transparent;backdrop-filter:none
@@ -96,7 +96,7 @@
 /* Platter. Only the scalloped grip and position marker rotate under the stationary light. */
 .jog{
  grid-area:jog;position:relative;align-self:center;justify-self:center;width:92%;aspect-ratio:1;
- border-radius:50%;touch-action:none;cursor:grab;
+ border-radius:50%;overflow:hidden;touch-action:none;cursor:grab;
  box-shadow:0 0 0 .2cqw #08090a,0 0 0 .36cqw #121214,0 1px 0 .45cqw #e2e3ed47,0 .65cqw 1cqw #0009;
  background:#111
 }
@@ -206,7 +206,7 @@
  .tempo:after{display:none}
  .tempo b,.tempo output{font-size:clamp(8px,2.4cqw,12px);top:-5cqw}
  .tempo output{top:auto;bottom:-4.6cqw}
- #channels{grid-template-areas:'title title' 'tone levels' 'cross cross';grid-template-rows:6cqw 27cqw 11cqw;grid-template-columns:64% 36%;padding:0 3cqw;border-top:1px solid #0a0a0a}
+ #channels{grid-template-areas:'title title' 'tone levels' 'cross cross';grid-template-rows:6cqw 27cqw 1fr;grid-template-columns:64% 36%;padding:0 3cqw;border-top:1px solid #0a0a0a}
  .make{grid-area:title;font-size:3.4cqw}
  .make svg{width:4cqw;height:4cqw}
  #tone{grid-area:tone;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr;position:relative;padding-left:3cqw}
