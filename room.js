@@ -6,12 +6,21 @@ const ClubRoom=(()=>{
  const clean=(s,max)=>typeof s==='string'?Array.from(s.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,max).join(''):''
  const valid=s=>typeof s==='string'&&s.length===10&&[...s].every(ch=>alphabet.includes(ch))
  const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
- const near=p=>!!p&&Math.abs(p.x)<2.78&&p.y>=7.12&&p.y<=11.1
- const position=(d,t)=>d.pos+(d.on?Math.max(0,t-d.at)*.001*d.rate:0)
+ const booth=Object.freeze({x:0,y:10.14,yaw:Math.PI,dance:0})
+ const near=p=>!!p&&Math.abs(p.x)<2.78&&p.y>=10.03&&p.y<=11
+ const waitingSpots=Array.from({length:limit-1},(_,index)=>{
+  const side=index%2?1:-1,back=index<8
+  const offset=back?.82+.60*Math.floor(index/2):1.22+.69*Math.floor((index-8)/2)
+  return {x:side*offset,y:back?10.79:10.16,yaw:Math.PI+side*.49,dance:0}
+ })
+ function position(d,t){
+  const p=d.pos+(d.on?Math.max(0,t-d.at)*.001*d.rate:0)
+  return d.loop&&p>=d.loop.end?d.loop.start+(p-d.loop.start)%(d.loop.end-d.loop.start):p
+ }
  function authority(tracks,ground,clock=now){
   const people=new Map(), links=new Map()
   let dj=null,queue=[],changed=true,serial=0
-  const born=clock(),deck=(track,on)=>({track,on,at:born,pos:0,rate:1,gain:.85,bass:0,mid:0,high:0})
+  const born=clock(),deck=(track,on)=>({track,on,at:born,pos:0,rate:1,gain:.85,bass:0,mid:0,high:0,filter:0,loop:null,pads:[null,null,null,null]})
   const mix={decks:[deck(0,true),deck(1,false)],fade:0}
   const roster=()=>[...people.values()]
   function all(msg){for(const link of links.values())link.send(msg)}
@@ -24,7 +33,7 @@ const ClubRoom=(()=>{
    dj=null
    while(queue.length&&!dj){
     const id=queue.shift()
-    if(near(people.get(id))){dj=id;people.get(id).dance=0}
+    if(near(people.get(id))){dj=id;Object.assign(people.get(id),booth)}
    }
   }
   function release(id){
@@ -67,9 +76,16 @@ const ClubRoom=(()=>{
    }else if(m.t==='say'){
     const text=clean(m.text,180)
     if(text&&t-link.chat>=420){link.chat=t;all({t:'say',id,name:p.name,text})}
-   }else if(m.t==='booth'&&near(p)){
-    if(!dj){dj=id;p.dance=0}
-    else if(dj!==id&&!queue.includes(id))queue.push(id)
+   }else if(m.t==='booth'){
+    // Grant and move in a single snapshot, even for simultaneous requests from the floor.
+    if(!dj||dj===id){dj=id;Object.assign(p,booth)}
+    else if(!queue.includes(id)){
+     const spot=waitingSpots.find(s=>!queue.some(q=>{
+      const other=people.get(q)
+      return Math.hypot(s.x-other.x,s.y-other.y)<.29
+     }))
+     Object.assign(p,spot);queue.push(id)
+    }
     snapshot()
    }else if(m.t==='release'){
     release(id);snapshot()
@@ -79,15 +95,30 @@ const ClubRoom=(()=>{
     const d=mix.decks[side]
     if(key==='track'&&Number.isInteger(v)&&tracks[v]){
      Object.assign(d,deck(v,false),{at:t})
-    }else if(key==='play'||key==='rate'||key==='cue'||key==='seek'||key==='sync'){
+    }else if(key==='pad'&&Number.isInteger(m.index)&&m.index>=0&&m.index<4){
+     const old=d.pads[m.index]
+     if(v<0)d.pads[m.index]=null
+     else if(old===null)d.pads[m.index]=clamp(v,0,3600)
+     else{d.pos=old;d.at=t+120;d.loop=null;d.on=true}
+    }else if(['play','rate','cue','seek','sync','loop'].includes(key)){
      // Transport commands carry an absolute anchor, so a late listener never starts at zero.
      const at=t+120
      d.pos=position(d,at);d.at=at
      if(key==='play')d.on=!!v
-     if(key==='cue'){d.on=false;d.pos=0}
-     if(key==='seek')d.pos=clamp(v,0,3600)
+     if(key==='cue'){d.on=false;d.pos=0;d.loop=null}
+     if(key==='seek'){d.pos=clamp(v,0,3600);d.loop=null}
+     if(key==='loop'){
+      if(d.loop)d.loop=null
+      else if(v>0&&v<=3600){
+       const bar=240/tracks[d.track].bpm,local=d.pos%v
+       const start=Math.max(0,Math.min(v-bar,Math.floor(local/bar)*bar))
+       d.loop={start,end:Math.min(v,start+bar)}
+       d.pos=local
+      }
+     }
      if(key==='rate')d.rate=clamp(v,.8,1.2)
      if(key==='sync'){
+      d.loop=null
       const other=mix.decks[1-side],bpm=tracks[d.track].bpm,ref=tracks[other.track].bpm
       d.rate=clamp(ref*other.rate/bpm,.8,1.2)
       if(other.on){
@@ -97,6 +128,7 @@ const ClubRoom=(()=>{
       }
      }
     }else if(key==='fade')mix.fade=clamp(v,0,1)
+    else if(key==='filter')d.filter=clamp(v,-1,1)
     else if(key==='gain')d.gain=clamp(v,0,1)
     else if(['bass','mid','high'].includes(key))d[key]=clamp(v,-24,9)
     else return
@@ -218,6 +250,6 @@ const ClubRoom=(()=>{
   }
   return {send,stop,add,peer:()=>peer,time:()=>now()+delta}
  }
- return {code,valid,limit,near,position,authority,connect}
+ return {code,valid,limit,booth,near,position,authority,connect}
 })()
 if(typeof module!=='undefined')module.exports=ClubRoom

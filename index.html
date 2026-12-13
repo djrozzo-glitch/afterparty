@@ -6,7 +6,8 @@
 <meta name="description" content="Виртуальный ночной клуб PHASE. Открой комнату для друзей, выходи на танцпол или сыграй сет на двух деках.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2313101c'/%3E%3Cpath d='M4 23 10 9M12 23 18 9M20 23 26 9' stroke='%23ff562b' stroke-width='5'/%3E%3C/svg%3E">
 <title>Afterparty · PHASE Live</title>
-<link rel="stylesheet" href="live.css?v=6">
+<link rel="stylesheet" href="live.css?v=8">
+<link rel="stylesheet" href="mixer.css?v=8">
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -95,14 +96,24 @@
   <div id="instructions"><span>WASD · Ходьба &nbsp; V · Голос</span><span>Зажми мышь для обзора</span></div>
  </div>
  <section id="mixer" class="pane" hidden aria-label="Диджейский пульт">
-  <div class="bar"><b><em>LIVE</em> <span id="djName"></span></b><small id="line"></small><button class="plain" id="give">Завершить сет</button><button class="plain" id="fold" aria-label="Свернуть пульт"><svg><use href="#x"/></svg></button></div>
-  <div id="decks"></div>
-  <label class="fade">A<input type="range" min="0" max="1" step=".01" id="fade" aria-label="Кроссфейдер">B</label>
+  <div class="boothBar">
+   <span class="air">LIVE</span><strong id="djName"></strong><small id="line"></small>
+   <button id="give">Завершить сет</button>
+   <button id="fold" aria-label="Свернуть пульт" title="Свернуть пульт · E"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
+  </div>
+  <div id="decks">
+   <div id="channels">
+    <strong class="make"><svg viewBox="0 0 30 26"><path d="M1 22 9 4h5L6 22zm8 0 8-18h5l-8 18zm8 0 8-18h5l-8 18z"/></svg>PHASE</strong>
+    <div id="tone"></div>
+    <div id="levels"></div>
+    <div class="cross"><b>A</b><label class="rail" title="Кроссфейдер"><i></i><input id="fade" aria-label="Кроссфейдер" type="range" min="0" max="1" step=".01"></label><b>B</b></div>
+   </div>
+  </div>
  </section>
  <div id="confirm" class="pane" hidden><h3 id="exitHead"></h3><p id="exitInfo"></p><div class="choices"><button id="stay">Остаться</button><button id="leave" class="hot">Выйти</button></div></div>
 </section>
 <div id="load" role="status"><b>PHASE</b> Открываем клуб…</div>
 <script src="quest.js?v=4"></script><script src="haven.js"></script>
-<script src="peer.min.js"></script><script src="tracks.js?v=5"></script><script src="library.js?v=5"></script><script src="room.js?v=6"></script>
-<script src="sound.js?v=6"></script><script src="voice.js?v=6"></script><script src="rig.js?v=7"></script><script src="people.js?v=6"></script><script src="mixer.js?v=5"></script><script src="live.js?v=7"></script>
+<script src="peer.min.js"></script><script src="tracks.js?v=5"></script><script src="library.js?v=5"></script><script src="room.js?v=8"></script>
+<script src="sound.js?v=8"></script><script src="voice.js?v=6"></script><script src="rig.js?v=7"></script><script src="people.js?v=6"></script><script src="mixer.js?v=8"></script><script src="live.js?v=8"></script>
 <script src="phase.js?v=7"></script></body></html>
