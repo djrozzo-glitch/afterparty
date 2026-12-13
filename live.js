@@ -342,7 +342,7 @@ function PhaseLive({canvas,frame}){
   if(!near()){
    if(self.dance)dance(0)
    const side=myID%2?1:-1
-   Object.assign(self,{x:side*(1.34+.48*(Math.floor(myID/2)%3)),y:10.66,yaw:-side*2.08,pitch:-.244})
+   Object.assign(self,{x:side*(1.59+.42*(Math.floor(myID/2)%3)),y:10.66,yaw:-side*2.08,pitch:-.17})
    pose(true);actions();sound.distance(self.x,self.y)
    toast(dj?'Пульт занят. Нажми E, чтобы встать в очередь.':'Нажми E, чтобы начать сет.')
    return
@@ -424,14 +424,14 @@ function PhaseLive({canvas,frame}){
   a.x+=(p.x-a.x)*f;a.y+=(p.y-a.y)*f;a.stride+=distance*f*4.2
   a.yaw+=Math.atan2(sin(p.yaw-a.yaw),cos(p.yaw-a.yaw))*f
   a.walk=distance>.065;a.dance=p.dance;a.dj=p.id===dj;a.beat=beat
-  if(a.dj&&Math.abs(p.x)<.4&&p.y>10.2){a.y=10.14;a.walk=false}
+  if(a.dj&&Math.abs(p.x)<.4&&p.y>10.2){a.y=10.10;a.walk=false}
   a.z=Quest.ground(a.x,a.y)
   if(!Number.isFinite(a.z))a.z=Quest.ground(p.x,p.y)
   const [x,y,z,yaw,pitch]=cam,dx=a.x-x,dy=a.y-y,dz=a.z+1.91-z,u=dx*sin(yaw)+dy*cos(yaw)
   const depth=u*cos(pitch)+dz*sin(pitch),zoom=Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth)),focal=.565*innerWidth*zoom
   const sx=innerWidth*.5+(dx*cos(yaw)-dy*sin(yaw))*focal/depth
   const sy=innerHeight*.5-(dz*cos(pitch)-u*sin(pitch))*focal/depth
-  const visible=depth>.5&&depth<14&&sx>15&&sx<innerWidth-15&&sy>0&&sy<innerHeight&&
+  const visible=depth>.5&&depth<14&&sx>15&&sx<innerWidth-15&&sy>38&&sy<innerHeight&&
    (y< -12)===(a.y< -12)&&(y>=-12||(x<0)===(a.x<0))
   a.el.hidden=!visible
   if(visible){
@@ -461,7 +461,7 @@ function PhaseLive({canvas,frame}){
    if(self.dance){
     const angle=self.yaw+orbit,dist=behind(angle)
     if(dist>.47){
-     cam=[self.x-dist*sin(angle),self.y-dist*cos(angle),z+1.25,angle,innerWidth<=720?-.047:-.015]
+     cam=[self.x-dist*sin(angle),self.y-dist*cos(angle),z+1.25,angle,innerWidth<=720?-.047:-.12]
      figures.push({...self,z,beat})
     }
    }

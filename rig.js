@@ -56,14 +56,14 @@ const ClubRig=(()=>{
    const alt=sin(t+s*1.56)
    const raise=(hands*(.91+.09*s*u)+groove*max(0,s*phase)*.93*max(0,sin(.25*t))**2)
    const fan=wave*(.51+.49*sin(t+s*.88))
-   const upper=(-.073*rest+.465*walk*sw*s+.18*dance+1.20*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
+   const upper=(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
    const spread=.145+.042*rest+.031*walk+.11*dj+.26*dance+.162*side*s*u+.32*groove*bounce+1.86*raise+1.89*fan
    const turn=s*(.17*dance+.125*walk+.01*dj-.41*raise-.26*fan)
    const R=combine(torso,angles(upper,-s*spread,turn))
    const shoulder=top(x,1.415)
    joint(j,R,shoulder,[x,0,1.415])
    const elbow=plus(shoulder,rotate(R,[0,0,-.297]))
-   const flex=.24*rest+.423*walk+(1.054+.115*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
+   const flex=.24*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
    const reach=1.16*raise+.46*fan+wave*.51*sin(t+s*.88-.7)
    const lower=combine(R,angles(flex,-s*reach,s*(.42*groove+.36*side+.06*dj+.11*rest+.18*shuffle)))
    joint(j+1,lower,elbow,[x,0,1.118])

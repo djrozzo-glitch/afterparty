@@ -324,7 +324,7 @@ async function unpack(name,unit=42){
 const night=typeof PhaseLive!=='undefined'
 const [bytes,gear,props,cast]=await Promise.all([
  unpack('club.bin?v=4'),unpack('gear.bin?v=4'),unpack('props.bin'),
- night?unpack('cast.bin?v=6',1):null,
+ night?unpack('cast.bin?v=7',1):null,
  atlas.decode(),surface.decode(),detail.decode()
 ])
 const pickupRanges=[[0, 12720], [12720, 504], [13224, 1764], [14988, 2964], [17952, 4632], [22584, 0], [22584, 144]]
