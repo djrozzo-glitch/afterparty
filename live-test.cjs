@@ -25,6 +25,14 @@ const latest=t=>received[0].findLast(m=>m.t===t)
 assert.equal(new Set(latest('state').people.map(p=>[p.x,p.y].join())).size,15)
 for(const p of latest('state').people)assert(Number.isFinite(Quest.ground(p.x,p.y)),JSON.stringify(p))
 assert(Room.valid(Room.code()))
+// A guest on the balcony and one below it share XY, but have distinct heights.
+for(const [id,z] of [[1,3.675],[2,0],[4,999]]){
+ hub.recv(id,{t:'move',x:6.6,y:id===4?9.46:8,z,yaw:0})
+}
+hub.tick()
+const positions=latest('poses').people
+assert.deepEqual(positions.slice(0,2).map(p=>p.z),[3.675,0])
+assert.equal(positions[3].z,.51)
 const booth=id=>hub.recv(id,{t:'booth'})
 const control=(id,key,value,side=0)=>hub.recv(id,{t:'mix',key,value,side})
 const player=id=>latest('state').people.find(p=>p.id===id)
@@ -162,6 +170,8 @@ console.log('PASS 6 outfits, two levels of detail, valid joint and mesh indices,
 
 const listener={x:0,y:0,yaw:0}
 const field=(x,y)=>Voice.spatial(listener,{x,y},Quest.ground)
+const betweenFloors=Voice.spatial(positions[0],positions[1],Quest.ground)
+assert(betweenFloors.volume>0&&betweenFloors.volume<1)
 assert(field(2,0).pan>0&&field(-2,0).pan<0)
 assert(field(2,0).volume>field(5,0).volume)
 assert.equal(field(7,0).volume,0)

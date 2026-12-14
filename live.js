@@ -1,7 +1,8 @@
 function PhaseLive({canvas,frame}){
  const {sin,cos,PI}=Math,wall=()=>performance.now()
  const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a'],styles=['Бомбер','Деним','Ультрафиолет','Мята','Песок','Фуксия']
- const guest=()=>({x:0,y:-9.75,yaw:0,pitch:.055,dance:0,walk:false,stride:0})
+ const guest=()=>({x:0,y:-9.75,z:0,yaw:0,pitch:.055,dance:0,walk:false,stride:0})
+ let cameraFloor=0
  let session=null,online=false,isHost=false,self=guest(),myID,style=0,people=[],dj=null,queue=[],mix=null,mode='home',muted=false,preview=false
  let nextSend=0,lastPose='',msgTimeout,keys={},joy=[0,0],previewStart=0,lastFrame=0
  const remotes=new Map(),contacts=new Map()
@@ -140,7 +141,7 @@ function PhaseLive({canvas,frame}){
   $('mixer').hidden=!on;$('session').classList.toggle('mixing',on)
  }
  function enter({room,id}){
-  online=true;mode='play';myID=id;self=guest();self.style=style
+  online=true;mode='play';myID=id;self=guest();self.style=style;cameraFloor=0
   lastPose='';nextSend=0;people=[];mix=null;dj=null;queue=[];returnSpot=null;boothRequestedUntil=0
   $('lobby').hidden=true;$('session').hidden=false
   $('roomID').textContent=room;history.replaceState(null,'','#room='+room)
@@ -295,7 +296,7 @@ function PhaseLive({canvas,frame}){
   sym('volume',muted?'silent':'sound');$('volume').setAttribute('aria-label',muted?'Включить звук':'Выключить звук')
  }
  function pose(force=false){
-  const p={t:'move',x:+self.x.toFixed(3),y:+self.y.toFixed(3),yaw:+self.yaw.toFixed(3)}
+  const p={t:'move',x:+self.x.toFixed(3),y:+self.y.toFixed(3),z:self.z,yaw:+self.yaw.toFixed(3)}
   const key=JSON.stringify(p)
   if(force||lastPose!==key){lastPose=key;send(p)}
  }
@@ -304,7 +305,7 @@ function PhaseLive({canvas,frame}){
   const steps=Math.min(53,Math.max(28,Math.ceil(innerWidth/innerHeight*21)))
   for(let i=1;i<=steps;i++){
    const x=self.x-sin(angle)*i*.09,y=self.y-cos(angle)*i*.09
-   if(!Quest.walkable(self.x,self.y,x,y))break
+   if(!Quest.walkable(self.x,self.y,x,y,self.z))break
    dist=i*.09
   }
   return dist
@@ -334,6 +335,7 @@ function PhaseLive({canvas,frame}){
   boothRequestedUntil=0
   resetInput()
   Object.assign(self,point,{dance:0,walk:false})
+  cameraFloor=self.z=Quest.ground(self.x,self.y,point.z)
   pose(true);sound.distance(self.x,self.y)
  }
  function atBooth(){
@@ -353,8 +355,8 @@ function PhaseLive({canvas,frame}){
   if(queue.includes(myID)){send({t:'release'});return}
   if(wall()<boothRequestedUntil)return
   boothRequestedUntil=wall()+2500
-  const {x,y,yaw,pitch}=self
-  returnSpot={x,y,yaw,pitch}
+  const {x,y,z,yaw,pitch}=self
+  returnSpot={x,y,z,yaw,pitch}
   resetInput()
   send({t:'booth'})
  }
@@ -419,13 +421,10 @@ function PhaseLive({canvas,frame}){
   if((f||r)&&!held()){
    if(self.dance)dance(0)
    const speed=k('ShiftLeft')||k('ShiftRight')||Math.hypot(...joy)>1.65?4.65:2.87
-   const steps=Math.max(1,Math.ceil(speed*dt/.075)),step=dt*speed/steps/Math.max(1,Math.hypot(f,r))
+   const step=dt*speed/Math.max(1,Math.hypot(f,r))
    const a=sin(self.yaw),b=cos(self.yaw),dx=(f*a+r*b)*step,dy=(f*b-r*a)*step
    const was=near()
-   for(let j=0;j<steps;j++){
-    if(Quest.walkable(self.x,self.y,self.x+dx,self.y))self.x+=dx
-    if(Quest.walkable(self.x,self.y,self.x,self.y+dy))self.y+=dy
-   }
+   ;[self.x,self.y,self.z]=Quest.walk(self.x,self.y,self.z,dx,dy)
    if(was!==near())actions()
    self.walk=true;self.stride+=dt*speed*3.92
    sound.distance(self.x,self.y)
@@ -438,8 +437,8 @@ function PhaseLive({canvas,frame}){
   a.x+=(p.x-a.x)*f;a.y+=(p.y-a.y)*f;a.stride+=distance*f*4.2
   a.yaw+=Math.atan2(sin(p.yaw-a.yaw),cos(p.yaw-a.yaw))*f
   a.walk=distance>.065;a.dance=p.dance;a.dj=p.id===dj;a.beat=beat
-  a.z=Quest.ground(a.x,a.y)
-  if(!Number.isFinite(a.z))a.z=Quest.ground(p.x,p.y)
+  a.z=Quest.ground(a.x,a.y,p.z)
+  if(!Number.isFinite(a.z))a.z=Quest.ground(p.x,p.y,p.z)
   const [x,y,z,yaw,pitch]=cam,dx=a.x-x,dy=a.y-y,dz=a.z+1.91-z,u=dx*sin(yaw)+dy*cos(yaw)
   const depth=u*cos(pitch)+dz*sin(pitch),zoom=Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth)),focal=.565*innerWidth*zoom
   const sx=innerWidth*.5+(dx*cos(yaw)-dy*sin(yaw))*focal/depth
@@ -469,8 +468,10 @@ function PhaseLive({canvas,frame}){
    const main=(d.on?d.gain*(1-mix.fade):0)>=(e.on?e.gain*mix.fade:0)?d:e
    power=main.on?Math.min(1,(d.on?d.gain*(1-mix.fade):0)+(e.on?e.gain*mix.fade:0)):0
    beat=power>.003?ClubRoom.position(main,time)*Tracks[main.track].bpm/60:s*.25
-   const z=Quest.ground(self.x,self.y)
-   cam=[self.x,self.y,z+1.61+(self.walk?.017*sin(self.stride*2):0),self.yaw,self.pitch]
+   // Feet use the exact tread height. Ease only the eye over each riser.
+   const z=self.z
+   cameraFloor+=(z-cameraFloor)*(1-Math.exp(-dt*22))
+   cam=[self.x,self.y,cameraFloor+1.61+(self.walk?.017*sin(self.stride*2):0),self.yaw,self.pitch]
    if(dj===myID&&!$('mixer').hidden){
     const focal=.565*innerWidth*Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth))
     const center=(Math.max(64,$('hudtop').getBoundingClientRect().bottom)+$('mixer').getBoundingClientRect().top)*.5

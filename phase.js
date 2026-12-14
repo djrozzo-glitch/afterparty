@@ -323,7 +323,7 @@ async function unpack(name,unit=42){
 }
 const night=typeof PhaseLive!=='undefined'
 const [bytes,gear,props,cast]=await Promise.all([
- unpack('club.bin?v=4'),unpack('gear.bin?v=4'),unpack('props.bin'),
+ unpack('club.bin?v=10'),unpack('gear.bin?v=4'),unpack('props.bin'),
  night?unpack('cast.bin?v=7',1):null,
  atlas.decode(),surface.decode(),detail.decode()
 ])
@@ -431,12 +431,13 @@ function resize(){
  scene=target(c.width,c.height);reflection=target(c.width/2,c.height/2)
 }
 let ac,vol,sound=true
-let x,y,z,yaw,pitch,torch=false,playing=false,keys={},clock=0,dirty=true,last=0,locked=false
+let x,y,z,floorZ,yaw,pitch,torch=false,playing=false,keys={},clock=0,dirty=true,last=0,locked=false
 const tabs=[...document.querySelectorAll('nav button')]
 tabs.forEach((b,i)=>b.onclick=()=>jump(i))
 function jump(n){
  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)))
  ;[x,y,z,yaw,pitch]=[[3.46,-8.6,1.61,-.321,.089],[.07,10.56,2.29,3.19,-.325],[6.38,-3,5.285,-.91,-.261],[-6.48,-12.66,1.58,2.658,-.13],[5.83,-12.82,1.61,3.522,-.136],[3.74,-3.35,1.53,.81,-.048]][n]
+ floorZ=Quest.ground(x,y,z-1.61)
  dirty=true;volume()
 }
 jump(0)
@@ -533,7 +534,7 @@ function corridor(close=false){
  })
 }
 function aimGuide(){
- guideId=guided?Q.target(job.found,x,y):-1
+ guideId=guided?Q.target(job.found,x,y,floorZ):-1
  $('guide').hidden=!guided
  $('hint').classList.toggle('on',guided)
  $('hint').setAttribute('aria-pressed',String(guided))
@@ -548,7 +549,7 @@ function placePins(){
  const a=Math.sin(yaw),b=Math.cos(yaw),cs=Math.cos(pitch),sn=Math.sin(pitch)
  const zoom=Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth))
  const focal=innerWidth*.565*zoom
- const onDeck=Q.ground(x,y)>3.5
+ const onDeck=floorZ>3.5
  for(let i=0;i<pins.length;i++){
   const p=pins[i],isExit=i===Q.count,[px,py,pz]=Q.all[i].pos
   const dx=px-x,dy=py-y,dz=pz-z+.32
@@ -591,7 +592,7 @@ function update(now){
   if(near>=0)$('action').querySelector('span').textContent=near===Q.count?'Выйти из клуба':Q.items[near].name+' · взять'
  }
  if(guided){
-  const dir=Q.direction(guideId,x,y)
+  const dir=Q.direction(guideId,x,y,floorZ)
   $('arrow').style.transform='rotate('+(dir.angle-yaw)+'rad)'
   $('destination').textContent=Q.all[guideId].name+(dir.distance>0?' · '+dir.distance+' м':' · рядом')
  }
@@ -676,6 +677,7 @@ function enter(){
 function begin(){
  job=Q.run()
  ;[x,y,z,yaw,pitch]=[4.47,-12.62,1.61,-.028,.002]
+ floorZ=0
  previousSecond=-1;guided=false;near=-1;clock=0
  resetTorch(false);list();aimGuide()
  $('action').hidden=true
@@ -765,19 +767,16 @@ function tick(t){
   const moving=f||r
   if(moving){
    const speed=k('ShiftLeft')||k('ShiftRight')||Math.hypot(...joy)>1.65?4.4:2.73
-   const steps=Math.max(1,Math.ceil(speed*dt/.085)),d=speed*dt/steps/Math.max(1,Math.hypot(f,r))
+   const d=speed*dt/Math.max(1,Math.hypot(f,r))
    const dx=d*(f*Math.sin(yaw)+r*Math.cos(yaw)),dy=d*(f*Math.cos(yaw)-r*Math.sin(yaw))
    let ox=x,oy=y
-   for(let i=0;i<steps;i++){
-    if(Q.walkable(x,y,x+dx,y))x+=dx
-    if(Q.walkable(x,y,x,y+dy))y+=dy
-   }
+   ;[x,y,floorZ]=Q.walk(x,y,floorZ,dx,dy)
    if(x!==ox||y!==oy){
     clock+=dt*speed*3.6;dirty=true;volume()
-    if(t>stepAt){notes([Q.ground(x,y)>1?156:90],.068,.022);stepAt=t+1020/speed}
+    if(t>stepAt){notes([floorZ>1?156:90],.068,.022);stepAt=t+1020/speed}
    }
   }
-  const height=Q.ground(x,y)+1.61+(moving?.016*Math.sin(clock):0)
+  const height=floorZ+1.61+(moving?.016*Math.sin(clock):0)
   if(Math.abs(z-height)>.001){z+=(height-z)*Math.min(1,dt*17);dirty=true}
   if(job)update(performance.now())
  }

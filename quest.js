@@ -16,6 +16,8 @@ const Quest = (() => {
   // Flight cases, bar, decks and PA
   [3.63,5.52,-6.12,-3.93],[-3.43,-1.03,-6.71,-5.24],[-7.31,-4.73,4,5.91],
   [-2.53,2.53,8.35,10.03],[-5.48,-2.61,8,9.73],[2.61,5.48,8,9.73],
+  // Column supporting the balcony at the foot of the right-hand stairs.
+  [5.68,6.45,7.61,8.39],
   // Stools, bins, cleaning supplies and bags
   [5.36,6.32,-3.14,-2.1],[5.12,6.17,-1.85,-.83],[5.31,6.35,1.3,2.34],
   [4.93,5.96,2.42,3.45],[5.35,6.4,4.4,5.44],[5.2,6.26,5.44,6.47],
@@ -26,8 +28,10 @@ const Quest = (() => {
   [-5.19,-3.41,-16.98,-15.21],[-1.93,-.62,-15.23,-13.94],[-4.3,-.88,-13.08,-12.44],
   [-7.58,-6.12,-18.82,-17.41]
  ]
- // Only the balcony is accessible over the bar. Height differences block railing crossings.
- function ground(x,y){
+ // The last part of the gallery shares XY with the approach to the right stairs.
+ // Use the walker's previous floor to choose between the two surfaces.
+ const overlapY=6.7
+ function ground(x,y,level=0){
   if(x < -7.98||x>8.19||y< -18.44||y>11)return NaN
   if(y< -11.21){
    if(y> -12.45)return Math.abs(x+5.8)<.91||Math.abs(x-4.5)<.91?0:NaN
@@ -37,17 +41,37 @@ const Quest = (() => {
    if(x<7.32)return NaN
    return Math.min(3.675,Math.max(0,(y+10.41)*.577))
   }
-  if(y>=-3.98&&y<8.9&&x>5.92){
+  if(y>=-3.98&&y<8.9&&x>5.92&&(y<overlapY||level>3)){
    if(x<6.2||y>8.49||y< -3.79&&x<7.32||x<6.56&&Math.abs(y-2.07)<.75)return NaN
    return 3.675
   }
-  if(x>7.1&&y>=8.6)return NaN
   for(const [x0,x1,y0,y1] of obstacles)if(x>x0&&x<x1&&y>y0&&y<y1)return NaN
-  if(Math.abs(x)>6&&y>8.64)return Math.min(.68,(y-8.64)*.72)
-  return y>8&&Math.abs(x)<=6?.68:0
+  const side=Math.abs(x)
+  if(side<=6)return y>=8.1 ? .68 : 0
+  // Three 30 cm treads, then a level turn behind the speakers. The rail
+  // sits at |x|=7.125. Beyond its outside edge the floor stays at zero.
+  if(y>=8.61&&side>6.99&&side<7.28)return NaN
+  if(side>7.17||y<8.71)return 0
+  if(y<9.01)return .17
+  if(y<9.31)return .34
+  if(y<9.61)return .51
+  return .68
  }
- function walkable(x,y,X,Y){
-  return Math.abs(ground(x,y)-ground(X,Y))<.24
+ const canStep=(z,next)=>Math.abs(z-next)<.24
+ function walkable(x,y,X,Y,level=0){
+  return canStep(ground(x,y,level),ground(X,Y,level))
+ }
+ // Both modes sweep one axis at a time, including on slow frames and while running.
+ function walk(x,y,z,dx,dy){
+  const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.075))
+  dx/=n;dy/=n
+  for(let i=0;i<n;i++){
+   const sx=ground(x+dx,y,z)
+   if(canStep(z,sx)){x+=dx;z=sx}
+   const sy=ground(x,y+dy,z)
+   if(canStep(z,sy)){y+=dy;z=sy}
+  }
+  return [x,y,z]
  }
  function canReach(i,x,y){
   const [a,b]=all[i].pos, level=ground(x,y)
@@ -89,8 +113,9 @@ const Quest = (() => {
   }
   return nearest
  }
- function target(found,x,y){
+ function target(found,x,y,level=0){
   if(found.size===count)return count
+  if(level>3&&y>=overlapY)y=overlapY-step
   let chosen=-1,best=Infinity,p=locate(x,y)
   for(let i=0;i<count;i++){
    if(found.has(i))continue
@@ -103,12 +128,21 @@ const Quest = (() => {
   const n=Math.ceil(Math.hypot(X-x,Y-y)/.047)
   const dx=(X-x)/n,dy=(Y-y)/n
   for(let i=0;i<n;i++){
-   if(!walkable(x,y,x+dx,y+dy))return false
-   x+=dx;y+=dy
+   // Land exactly on the graph point. Accumulated round-off can put a
+   // segment ending at y=8 just inside the speaker collision box.
+   const nx=i===n-1?X:x+dx,ny=i===n-1?Y:y+dy
+   if(!walkable(x,y,nx,ny))return false
+   x=nx;y=ny
   }
   return true
  }
- function direction(id,x,y){
+ function direction(id,x,y,level=0){
+  // The graph uses the lower surface in the overlap. Leave the gallery
+  // along its open aisle before following hints on the single-layer map.
+  if(level>3&&y>=overlapY){
+   const back=overlapY-step,rest=direction(id,x,back)
+   return {angle:Math.PI,distance:Math.round(y-back+rest.distance)}
+  }
   const f=field(id),i=locate(x,y)
   let p=i
   for(let n=0;n<6&&f[p]>0;n++){
@@ -146,6 +180,6 @@ const Quest = (() => {
   }
   return {found,remaining,resume,pause,tick,near,collect}
  }
- return {items,exit,all,count,limit,ground,walkable,canReach,run,direction,target}
+ return {items,exit,all,count,limit,ground,walkable,walk,canReach,run,direction,target}
 })()
 if(typeof module!=='undefined')module.exports=Quest

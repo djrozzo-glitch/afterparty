@@ -3,7 +3,7 @@
 const ClubVoice=(()=>{
  const range=7
  function spatial(a,b,ground){
-  const dx=b.x-a.x,dy=b.y-a.y,dz=ground(b.x,b.y)-ground(a.x,a.y)
+  const dx=b.x-a.x,dy=b.y-a.y,dz=ground(b.x,b.y,b.z)-ground(a.x,a.y,a.z)
   const dist=Math.hypot(dx,dy,dz)
   let wall=false
   if((a.y<-11.85)!==(b.y<-11.85)){

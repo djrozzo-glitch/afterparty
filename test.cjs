@@ -4,6 +4,51 @@ for(const filename of ['club.bin','gear.bin']){
  const v=zlib.gunzipSync(fs.readFileSync(__dirname+'/'+filename))
  assert.equal(v.length%42,0)
  for(let i=0;i<v.length;i+=14)assert(v[i+9]<40||filename==="club.bin"&&v[i+9]===58)
+ if(filename==='club.bin')checkStage(v)
+}
+function checkStage(mesh){
+ // Check the walkable steps against the shipped Blender triangles. Ignore
+ // the narrow grip strips and sample each wide horizontal tread or landing.
+ const tops=[]
+ for(let i=0;i<mesh.length;i+=42){
+  if(mesh.readInt8(i+8)!==126)continue
+  const coord=offset=>[0,14,28].map(k=>mesh.readInt16LE(i+k+offset)/480)
+  const xs=coord(0),ys=coord(2),z=mesh.readInt16LE(i+4)/480
+  if(z<=0||z>.70||Math.min(...ys)<8.7||Math.max(...ys)-Math.min(...ys)<.28)continue
+  if(Math.max(...xs)-Math.min(...xs)>1)tops.push({x:(Math.min(...xs)+Math.max(...xs))/2,y:Math.min(...ys),z})
+ }
+ for(const side of [-1,1]){
+  for(const [i,y] of [8.71,9.01,9.31,9.61].entries()){
+   const x=6.6*side,z=Q.ground(x,y+.10)
+   assert.equal(z,[.17,.34,.51,.68][i])
+   assert.equal(Q.ground(x,y-.01),[0,.17,.34,.51][i])
+   assert(tops.some(t=>Math.abs(t.x-x)<.02&&Math.abs(t.y-y)<.002&&Math.abs(t.z-z)<.002),[x,y,z])
+  }
+  // Cross behind both stacks and the decks, with no teleport or DJ action.
+  for(const width of [6.5,6.6,6.95]){
+   let p=[0,7.15,0]
+   function walkTo(x,y,z){
+    p=Q.walk(...p,x-p[0],y-p[1])
+    assert(Math.hypot(p[0]-x,p[1]-y,p[2]-z)<1e-6,'Blocked at '+p+' walking to '+[x,y,z])
+   }
+   walkTo(width*side,7.15,0)
+   walkTo(width*side,10.14,.68)
+   walkTo(0,10.14,.68)
+   walkTo(-width*side,10.14,.68)
+   walkTo(-width*side,7.15,0)
+   walkTo(0,7.15,0)
+  }
+  assert.equal(Q.ground(7.6*side,10.14),0)
+  assert(Math.abs(Q.walk(side*6.6,10.14,.68,side,0)[0])<7)
+ }
+ assert(Q.walk(0,7.4,0,0,2)[1]<8.1)
+ assert(Q.walk(6.08,7.4,0,0,1.5)[1]<7.8)
+ const upper=Q.walk(6.6,6.2,3.675,0,1.8)
+ assert.equal(upper[2],3.675)
+ assert.equal(Q.walk(...upper,0,2)[2],3.675)
+ assert.equal(Q.walk(...upper,0,-2)[2],3.675)
+ assert.equal(Q.ground(upper[0],upper[1]),0)
+ console.log('PASS stage mesh, both stairways, landings, rails, booth and overlapping gallery')
 }
 const Haven=require('./haven.js')
 const props=zlib.gunzipSync(fs.readFileSync(__dirname+'/props.bin'))

@@ -6,12 +6,12 @@ const ClubRoom=(()=>{
  const clean=(s,max)=>typeof s==='string'?Array.from(s.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,max).join(''):''
  const valid=s=>typeof s==='string'&&s.length===10&&[...s].every(ch=>alphabet.includes(ch))
  const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
- const booth=Object.freeze({x:0,y:10.14,yaw:Math.PI,dance:0})
+ const booth=Object.freeze({x:0,y:10.14,z:.68,yaw:Math.PI,dance:0})
  const near=p=>!!p&&Math.abs(p.x)<2.78&&p.y>=10.03&&p.y<=11
  const waitingSpots=Array.from({length:limit-1},(_,index)=>{
   const side=index%2?1:-1,back=index<8
   const offset=back?.82+.60*Math.floor(index/2):1.22+.69*Math.floor((index-8)/2)
-  return {x:side*offset,y:back?10.79:10.16,yaw:Math.PI+side*.49,dance:0}
+  return {x:side*offset,y:back?10.79:10.16,z:.68,yaw:Math.PI+side*.49,dance:0}
  })
  function position(d,t){
   const p=d.pos+(d.on?Math.max(0,t-d.at)*.001*d.rate:0)
@@ -51,7 +51,7 @@ const ClubRoom=(()=>{
    const same=roster().some(p=>p.name===nick)
    const spot=Array.from({length:15},(_,j)=>j).find(s=>!roster().some(p=>p.spot===s))
    const p={id,name:same?nick+' · '+id:nick,style:Number.isInteger(profile?.style)?clamp(profile.style,0,5):0,spot,
-    x:[0,-1.38,1.38,-2.74,2.74][spot%5],y:-9.75+Math.floor(spot/5)*1.12,yaw:0,dance:0,mic:false}
+    x:[0,-1.38,1.38,-2.74,2.74][spot%5],y:-9.75+Math.floor(spot/5)*1.12,z:0,yaw:0,dance:0,mic:false}
    const t=clock()
    people.set(id,p);links.set(id,{address,send,close,seen:t,chat:-500,window:t,count:0})
    send({t:'welcome',id,now:t});snapshot()
@@ -66,8 +66,11 @@ const ClubRoom=(()=>{
    link.seen=t
    if(m.t==='ping'&&Number.isFinite(m.sent)){link.send({t:'pong',sent:m.sent,now:t});return}
    if(m.t==='move'){
-    if(![m.x,m.y,m.yaw].every(Number.isFinite)||!Number.isFinite(ground(m.x,m.y)))return
-    p.x=m.x;p.y=m.y;p.yaw=m.yaw%(Math.PI*2);changed=true
+    if(![m.x,m.y,m.yaw].every(Number.isFinite))return
+    // The client identifies the storey. Derive the actual foot height from the venue.
+    const z=ground(m.x,m.y,Number.isFinite(m.z)?m.z:p.z)
+    if(!Number.isFinite(z))return
+    p.x=m.x;p.y=m.y;p.z=z;p.yaw=m.yaw%(Math.PI*2);changed=true
     if(!near(p)&&(dj===id||queue.includes(id))){release(id);snapshot()}
    }else if(m.t==='mic'){
     if(typeof m.on==='boolean'&&p.mic!==m.on){p.mic=m.on;snapshot()}
