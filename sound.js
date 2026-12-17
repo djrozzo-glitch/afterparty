@@ -79,9 +79,15 @@ function clubAudio(report){
    Object.assign(c,{src:source,gate,stamp,start,at})
   })
  }
- function distance(x,y){
-  where=[x,y]
+ function distance(x,y,z=0){
+  where=[x,y,z]
   if(!ac)return
+  if(typeof Berlin!=='undefined'){
+   const [cutoff,gain]=Berlin.acoustics(x,y,z)
+   filter.frequency.setTargetAtTime(cutoff,ac.currentTime,.18)
+   master.gain.setTargetAtTime(!active||muted?0:duck*gain,ac.currentTime,.18)
+   return
+  }
   const annex=y< -12,far=Math.min(1,Math.hypot(x,9-y)/22)
   filter.frequency.setTargetAtTime(annex?(x<0?860:330):18500-10500*far,ac.currentTime,.14)
   master.gain.setTargetAtTime(!active||muted?0:duck*(annex?.28:.68-.22*far),ac.currentTime,.12)

@@ -52,6 +52,7 @@ const ClubRoom=(()=>{
    const spot=Array.from({length:15},(_,j)=>j).find(s=>!roster().some(p=>p.spot===s))
    const p={id,name:same?nick+' · '+id:nick,style:Number.isInteger(profile?.style)?clamp(profile.style,0,5):0,spot,
     x:[0,-1.38,1.38,-2.74,2.74][spot%5],y:-9.75+Math.floor(spot/5)*1.12,z:0,yaw:0,dance:0,mic:false}
+   if(ground.spawn)Object.assign(p,ground.spawn(spot))
    const t=clock()
    people.set(id,p);links.set(id,{address,send,close,seen:t,chat:-500,window:t,count:0})
    send({t:'welcome',id,now:t});snapshot()
@@ -148,7 +149,7 @@ const ClubRoom=(()=>{
   let peer,conn,hub,id,delta=0,best=Infinity,done=false,ready=false,interval,deadline,retry,last=now()
   const transfers=new Set()
   const download=ClubLibrary.receiver(send,song=>tell('library',{song}))
-  const key='phase-live-v1-'+room
+  const key=(Quest.spawn?'berlin-live-v1-':'phase-live-v1-')+room
   const tell=(type,data={})=>{if(!done)event({t:type,...data})}
   function stop(){
    if(done)return

@@ -1,6 +1,7 @@
 function PhaseLive({canvas,frame}){
  const {sin,cos,PI}=Math,wall=()=>performance.now()
  const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a'],styles=['Бомбер','Деним','Ультрафиолет','Мята','Песок','Фуксия']
+ const berlin=typeof Berlin!=='undefined'
  const guest=()=>({x:0,y:-9.75,z:0,yaw:0,pitch:.055,dance:0,walk:false,stride:0})
  let cameraFloor=0
  let session=null,online=false,isHost=false,self=guest(),myID,style=0,people=[],dj=null,queue=[],mix=null,mode='home',muted=false,preview=false
@@ -124,6 +125,30 @@ function PhaseLive({canvas,frame}){
  $('closeVoice').onclick=()=>panel()
  $('micToggle').onclick=()=>voice?.toggle()
  const panels=['inviteBox','roster','songs','chatPanel','voicePanel','confirm']
+ let lastZone=-1
+ if(berlin){
+  panels.push('floors')
+  $('where').onclick=()=>panel('floors')
+  $('hideFloors').onclick=()=>panel()
+  for(const [i,[name,description,x,y,z,yaw,pitch]] of Berlin.stops.entries()){
+   const b=document.createElement('button'),title=document.createElement('strong'),detail=document.createElement('small')
+   title.textContent=name;detail.textContent=description;b.append(title,detail)
+   b.onclick=()=>{
+    panel()
+    if(dj===myID||queue.includes(myID)){toast('Сначала заверши сет или выйди из очереди за пульт.');return}
+    if(self.dance)dance(0)
+    place({x,y,z,yaw,pitch});actions();canvas.focus()
+   }
+   $('destinations').append(b)
+  }
+ }
+ function updateZone(){
+  const index=Berlin.zone(self.x,self.y,self.z)
+  if(index===lastZone)return
+  lastZone=index
+  $('zone').textContent=Berlin.stops[index][0]
+  for(const [i,b] of [...$('destinations').children].entries())b.setAttribute('aria-current',String(i===index))
+ }
  function panel(id){
   const opening=id&&$(id).hidden
   $('session').classList.toggle('has-panel',!!opening)
@@ -148,7 +173,7 @@ function PhaseLive({canvas,frame}){
   $('roomLink').value=location.href
   $('messages').replaceChildren();$('showChat').classList.remove('unread')
   $('say').value='';$('network').textContent='Ссылка даёт доступ к комнате. Отправляй её только знакомым.'
-  sound.start(now);sound.distance(self.x,self.y);resetInput()
+  sound.start(now);sound.distance(self.x,self.y,self.z);resetInput()
   lastNearby=''
   voice=ClubVoice.create({session,id,ac:sound.context(),ground:Quest.ground,position:()=>self.dance?{...self,yaw:self.yaw+orbit}:self,update:voices,duck:sound.speech})
   voiceVolume()
@@ -182,7 +207,7 @@ function PhaseLive({canvas,frame}){
   const audible=mix.decks.filter((d,i)=>d.on&&d.gain>0&&(i?mix.fade>.012:mix.fade<.988))
   $('track').textContent=audible.map(d=>Tracks[d.track].name).join(' × ')||'Пауза'
   $('now').classList.toggle('paused',!audible.length)
-  $('artist').textContent=dj?'DJ '+label(find(dj)):'Автосет · PHASE'
+  $('artist').textContent=dj?'DJ '+label(find(dj)):berlin?'Автосет · Berlin':'Автосет · PHASE'
  }
  function peopleList(){
   $('count').textContent=people.length+' / 15';$('roster').replaceChildren()
@@ -214,7 +239,7 @@ function PhaseLive({canvas,frame}){
     if(gone)toast(gone.name+' покидает клуб')
    }
    peers(m.people);dj=m.dj;queue=m.queue.slice()
-   if(first)Object.assign(self,find(myID))
+   if(first){Object.assign(self,find(myID));cameraFloor=self.z;sound.distance(self.x,self.y,self.z)}
    if(dj===myID&&previous!==myID){
     atBooth()
     $('djName').textContent='DJ '+label(self);consoleOpen(true);$('msg').hidden=true
@@ -336,7 +361,7 @@ function PhaseLive({canvas,frame}){
   resetInput()
   Object.assign(self,point,{dance:0,walk:false})
   cameraFloor=self.z=Quest.ground(self.x,self.y,point.z)
-  pose(true);sound.distance(self.x,self.y)
+  pose(true);sound.distance(self.x,self.y,self.z)
  }
  function atBooth(){
   place({...ClubRoom.booth,pitch:-.18})
@@ -378,6 +403,7 @@ function PhaseLive({canvas,frame}){
   }
   if(e.target.matches('input,select,textarea'))return
   if(e.code==='Enter'&&e.target.closest('#mixer button'))return
+  if(berlin&&e.code==='KeyG'&&!e.repeat&&$('mixer').hidden&&$('confirm').hidden){$('where').click();return}
   if(e.code==='KeyV'&&!e.repeat&&$('confirm').hidden){$('voiceBtn').click();return}
   if(e.code==='Enter'&&!e.repeat&&$('confirm').hidden){e.preventDefault();panel('chatPanel');return}
   if(held())return
@@ -427,7 +453,7 @@ function PhaseLive({canvas,frame}){
    ;[self.x,self.y,self.z]=Quest.walk(self.x,self.y,self.z,dx,dy)
    if(was!==near())actions()
    self.walk=true;self.stride+=dt*speed*3.92
-   sound.distance(self.x,self.y)
+   sound.distance(self.x,self.y,self.z)
   }
   if(t>nextSend){pose();nextSend=t+65}
  }
@@ -444,7 +470,7 @@ function PhaseLive({canvas,frame}){
   const sx=innerWidth*.5+(dx*cos(yaw)-dy*sin(yaw))*focal/depth
   const sy=innerHeight*.5-(dz*cos(pitch)-u*sin(pitch))*focal/depth
   const visible=depth>.5&&depth<14&&sx>15&&sx<innerWidth-15&&sy>38&&sy<innerHeight&&
-   (y< -12)===(a.y< -12)&&(y>=-12||(x<0)===(a.x<0))
+   (berlin?!Berlin.wall(self,a):(y< -12)===(a.y< -12)&&(y>=-12||(x<0)===(a.x<0)))
   a.el.hidden=!visible
   if(visible){
    const name=(a.dj?'DJ · ':'')+a.name
@@ -454,7 +480,7 @@ function PhaseLive({canvas,frame}){
   }
   return a
  }
- const crowd=[[-4.3,2.1],[-3.4,1.52],[-2.2,2.6],[1.49,3.8],[3.3,3.5],[-3.25,4.23],[.36,5.17],[-1.28,5.78],[2.43,6.27],[3.72,.34],[-1.84,-.32],[.55,.61],[2.16,-1.69],[-3.77,-2.61],[-.64,-2.16],[4.84,5.9],[-6.45,.65],[4.02,-2.13],[6.76,3.17],[-4.1,-.28],[-1.34,3.75],[.61,-4.47],[-5.66,2.74],[1.46,2.07]]
+ const crowd=berlin?Berlin.guests:[[-4.3,2.1],[-3.4,1.52],[-2.2,2.6],[1.49,3.8],[3.3,3.5],[-3.25,4.23],[.36,5.17],[-1.28,5.78],[2.43,6.27],[3.72,.34],[-1.84,-.32],[.55,.61],[2.16,-1.69],[-3.77,-2.61],[-.64,-2.16],[4.84,5.9],[-6.45,.65],[4.02,-2.13],[6.76,3.17],[-4.1,-.28],[-1.34,3.75],[.61,-4.47],[-5.66,2.74],[1.46,2.07]]
  function scene(t){
   requestAnimationFrame(scene)
   if(document.hidden||t-lastFrame<(online?16:33))return
@@ -463,7 +489,7 @@ function PhaseLive({canvas,frame}){
   const time=now(),s=time*.001
   let cam,beat=(preview?(time-previewStart)*.001:s)*Tracks[0].bpm/60,power=.62,figures=[]
   if(online){
-   move(dt,t);mixer.tick(time);sound.check()
+   move(dt,t);if(berlin)updateZone();mixer.tick(time);sound.check()
    const d=mix.decks[0],e=mix.decks[1]
    const main=(d.on?d.gain*(1-mix.fade):0)>=(e.on?e.gain*mix.fade:0)?d:e
    power=main.on?Math.min(1,(d.on?d.gain*(1-mix.fade):0)+(e.on?e.gain*mix.fade:0)):0
@@ -489,14 +515,22 @@ function PhaseLive({canvas,frame}){
    const narrow=innerWidth<=720
    cam=[0,-7.2,narrow?1.16:1.11,0,narrow?-.34:-.05]
    figures.push({id:0,preview:true,x:narrow?0:.89,y:narrow?-5.72:-4.8,z:0,yaw:(narrow?PI:3.48)+.18*sin(s),style,dance:1,beat})
-  }else cam=[2.92+.19*cos(s*.13),-8.45,1.61,-.389+.015*sin(s*.16),.143]
+   if(berlin){cam[0]=3.56;cam[1]=-2.81;figures[0].x+=3.56;figures[0].y+=4.39}
+  }else cam=berlin?Berlin.lobby(s,innerWidth/innerHeight):[2.92+.19*cos(s*.13),-8.45,1.61,-.389+.015*sin(s*.16),.143]
   for(let i=0;i<crowd.length;i++){
-   const [x,y]=crowd[i]
+   const [x,y,z,heading,still]=crowd[i]
+   if(berlin){
+    if(x>24&&cam[0]<10||cam[0]>13&&x<8)continue
+    if(cam[1]< -19&&y> -17.95||cam[1]> -12&&y< -20)continue
+    if(cam[0]< -12&&x> -8||cam[0]> -7&&x< -12)continue
+    if(cam[2]< -1&&z>=0&&cam[1]< -10||cam[2]>1.4&&z< -1)continue
+    if(mode==='setup'&&(Math.hypot(x-3.56,y)<4||z<0))continue
+   }
    if(online&&(Math.hypot(x-cam[0],y-cam[1])<1.32||Math.hypot(x-self.x,y-self.y)<.8||people.some(p=>Math.hypot(x-p.x,y-p.y)<.57)))continue
    if(mode==='setup'&&y< -3.2)continue
-   figures.push({id:-(i+1),x,y,z:Quest.ground(x,y),style:(i*5+2+Math.floor(i/6))%6,npc:true,dance:1+(i+Math.floor(i/4)*2)%5,yaw:sin(i*4.77)*.95-(x*.077),beat:beat*(i%4===0?.5:1)+(i%3)*2})
+   figures.push({id:-(i+1),x,y,z:berlin?z:Quest.ground(x,y),style:(i*5+2+Math.floor(i/6))%6,npc:true,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw:berlin?heading:sin(i*4.77)*.95-(x*.077),beat:beat*(i%4===0?.5:1)+(i%3)*2})
   }
-  if(!online)figures.push({id:-27,x:.14,y:10.15,z:.68,yaw:PI,dj:true,npc:true,style:1,beat})
+  if(!online||berlin&&!dj&&cam[2]>0&&cam[0]> -11)figures.push({id:-207,x:.14,y:10.15,z:.68,yaw:PI,dj:true,npc:true,style:1,beat})
   frame(cam,figures,s,power*Math.pow(.5+.5*cos(beat*2*PI),4))
  }
  requestAnimationFrame(scene)

@@ -1,6 +1,7 @@
 
 const $=i=>document.getElementById(i), c=$('view'),g=c.getContext('webgl2',{alpha:false,antialias:false});
 async function boot(){
+const berlin=typeof Berlin!=='undefined'
 if(!g)throw Error('Для прогулки нужен браузер с WebGL 2')
 const vs=`#version 300 es
 layout(location=0) in vec3 position;
@@ -11,11 +12,18 @@ layout(location=4) in vec3 offset;
 layout(location=5) in vec2 turn;
 uniform vec3 eye,rightV,upV,front;
 uniform float elapsed;
+${berlin?'uniform highp vec3 show;':''}
 uniform vec2 size;
 uniform highp int pass;
 vec3 proj(vec3 p){return vec3((p.y+.68*p.x)/19.,(p.z+.382*p.x-4.)/9.,p.x*.1);}
 void main(){
  st=uv0;P=position/480.;N=normal/126.;I=int(index);
+ ${berlin?`
+ // Raise the slats together for a brief wash of morning light.
+ if(I==10 && abs(P.x+23.41)<.077 && P.z>4.7 && P.z<8.57){
+   float openAmount=pow(.5+.5*sin(.42*show.x),5.);
+   P.z=mix(P.z,8.56,.86*openAmount);
+ }`:''}
  if(I>=40 && I!=58){
    mat2 rotation=mat2(turn.x,turn.y,-turn.y,turn.x);
    float scale=length(turn);
@@ -34,6 +42,7 @@ void main(){
  vec3 v=P;if(pass==1)v.z=-v.z;
  vec3 q=v-eye;float zoom=clamp(.685*size.y/size.x,1.,1.52);float w=dot(q,front);
  gl_Position=vec4(dot(q,rightV)*zoom*1.13,dot(q,upV)*zoom*1.13*size.x/size.y,1.0008*w-.076,w);
+ ${berlin?"if(I==19)gl_Position.z=.99999*w;":""}
 }`;
 const fs=`#version 300 es
 precision highp float;
@@ -82,7 +91,7 @@ float sq(vec3 v){return dot(v,v);}
 void main(){
  if(I==64)discard;
  if(pass==0){if(I==36)discard;frag=vec4(0.);return;}
- if(pass==1 && P.z<.006) discard;
+ if(pass==1 && (P.z<.006${berlin?"||P.y< -10.||P.x< -11.3":""})) discard;
  if(I==58){
    float r=length(st*2.-1.);
    frag=vec4(.023,.014,.028,.64*(1.-smoothstep(.21,1.,r)));
@@ -135,6 +144,7 @@ void main(){
  }
 
  float k=I<=5?clamp(.97+(f-.5)*2.65+(det-.5)*.51,.18,2.):1.;
+ ${berlin?BerlinLight:''}
  float sh=sun(P+n*.012);
  float facing=max(0.,dot(n,L));
  float side=clamp(1.-(P.x+9.)*.06,.07,1.);
@@ -323,7 +333,7 @@ async function unpack(name,unit=42){
 }
 const night=typeof PhaseLive!=='undefined'
 const [bytes,gear,props,cast]=await Promise.all([
- unpack('club.bin?v=10'),unpack('gear.bin?v=4'),unpack('props.bin'),
+ unpack(berlin?'berlin.bin?v=11':'club.bin?v=10'),unpack('gear.bin?v=4'),unpack('props.bin'),
  night?unpack('cast.bin?v=7',1):null,
  atlas.decode(),surface.decode(),detail.decode()
 ])
@@ -349,7 +359,7 @@ vertexData(packed)
 const propVAO=g.createVertexArray()
 g.bindVertexArray(propVAO)
 vertexData(props)
-const batches=Haven.map(({model,first,count,places})=>{
+const batches=(berlin?Berlin.props(Haven):Haven).map(({model,first,count,places})=>{
  const instances=g.createBuffer()
  g.bindBuffer(g.ARRAY_BUFFER,instances)
  g.bufferData(g.ARRAY_BUFFER,new Float32Array(places.flat()),g.STATIC_DRAW)
@@ -399,7 +409,7 @@ function draw(target,pass){
  g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.drawArrays(g.TRIANGLES,0,solidCount)
  if(pass){
   for(const [i,[start,count]] of pickupRanges.entries()){
-   if(i===6 || (job && !job.found.has(i)))g.drawArrays(g.TRIANGLES,bytes.length/14+start,count)
+   if(!berlin&&(i===6 || (job && !job.found.has(i))))g.drawArrays(g.TRIANGLES,bytes.length/14+start,count)
   }
  }
  g.bindVertexArray(propVAO)
@@ -420,7 +430,7 @@ function draw(target,pass){
  }
  if(pass){bind(0,t);g.generateMipmap(T)}
 }
-const shadowSize=matchMedia('(pointer:coarse)').matches?2048:3072
+const shadowSize=berlin?32:matchMedia('(pointer:coarse)').matches?2048:3072
 let sh=target(shadowSize,shadowSize,true)
 bind(0,null);bind(1,null);draw(sh,0);bind(1,sh.t)
 let scene,reflection
@@ -446,7 +456,8 @@ function render(){
  let a=Math.sin(yaw),b=Math.cos(yaw),d=Math.cos(pitch),e=Math.sin(pitch)
  g.uniform1f(U('elapsed'),night?-17220:job?Math.max(0,Math.floor((Q.limit-job.remaining(performance.now()))/1000)):0)
  g.uniform3f(U('eye'),x,y,z);g.uniform3f(U('rightV'),b,-a,0);g.uniform3f(U('front'),a*d,b*d,e);g.uniform3f(U('upV'),-a*e,-b*e,d);g.uniform1i(U('torch'),torch)
- g.clearColor(1,.94,.85,1);bind(0,null);draw(reflection,1);draw(scene,2)
+ if(berlin)g.clearColor(.17,.21,.31,1);else g.clearColor(1,.94,.85,1)
+ bind(0,null);if(!berlin||(z>.1&&x> -11&&y> -10))draw(reflection,1);else bind(0,reflection.t);draw(scene,2)
  g.bindFramebuffer(F,null);g.useProgram(post);g.disable(g.DEPTH_TEST);g.drawArrays(g.TRIANGLES,0,3)
 }
 

@@ -3,12 +3,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090812">
-<meta name="description" content="Виртуальный ночной клуб PHASE. Открой комнату для друзей, выходи на танцпол или сыграй сет на двух деках.">
+<meta name="description" content="Berghain по воспоминаниям. Неофициальная 3D-реконструкция. Открой комнату для друзей, выходи на танцпол или сыграй сет на двух деках.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2313101c'/%3E%3Cpath d='M4 23 10 9M12 23 18 9M20 23 26 9' stroke='%23ff562b' stroke-width='5'/%3E%3C/svg%3E">
-<title>Afterparty · PHASE Live</title>
+<title>Afterparty · Berghain · Berlin</title>
 <link rel="stylesheet" href="live.css?v=8">
 <link rel="stylesheet" href="mixer.css?v=9">
-</head>
+<link rel="stylesheet" href="berlin.css?v=11"></head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
@@ -24,14 +24,14 @@
  <symbol id="disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M6.5 12A5.5 5.5 0 0 1 12 6.5m5.5 5.5a5.5 5.5 0 0 1-5.5 5.5"/></symbol>
  <symbol id="group" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 5a3 3 0 0 1 0 6m2 3c3 1 4 3 4 6"/></symbol>
 </svg>
-<canvas id="view" aria-label="Клуб PHASE" tabindex="0"></canvas>
+<canvas id="view" aria-label="Клуб Berghain" tabindex="0"></canvas>
 <section id="lobby">
- <header><div class="brand"><svg viewBox="0 0 30 26"><path d="M1 22 9 4h5L6 22zm8 0 8-18h5l-8 18zm8 0 8-18h5l-8 18z"/></svg>PHASE</div><span class="live">LIVE</span>
- <div class="break"></div><a href="quest.html">Квест «После сета»</a></header>
+ <header><div class="brand"><svg viewBox="0 0 30 26"><path d="M1 22 9 4h5L6 22zm8 0 8-18h5l-8 18zm8 0 8-18h5l-8 18z"/></svg>Afterparty</div><span class="live">LIVE</span>
+ <div class="break"></div><a href="phase.html">PHASE</a><a href="quest.html">Квест</a></header>
  <main id="hero">
-  <div class="over"><span class="spark"></span>02:00 &nbsp; / &nbsp; НОЧНОЙ КЛУБ</div>
-  <h1>Afterparty<span>.</span></h1>
-  <p>Собери друзей на танцполе или сыграй свой сет.</p>
+  <div class="over"><span class="spark"></span>BERLIN &nbsp; / &nbsp; FRIEDRICHSHAIN</div>
+  <h1>BERGHAIN</h1>
+  <p>Неофициальная реконструкция по воспоминаниям</p>
   <div class="choices"><button class="hot" id="create"><svg><use href="#plus"/></svg>Создать комнату</button>
    <button id="join"><svg><use href="#invite"/></svg>Войти по коду</button></div>
  </main>
@@ -48,6 +48,11 @@
  </form>
 </section>
 <section hidden id="session">
+ <button id="where" title="Перейти в другой зал (G)" aria-label="Залы клуба"><svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><span id="zone">Hof</span><kbd>G</kbd></button>
+ <div id="floors" class="pane" hidden>
+  <div class="bar"><h3>Перейти в зал</h3><div class="break"></div><button id="hideFloors" class="plain" aria-label="Закрыть список залов"><svg><use href="#x"/></svg></button></div>
+  <div id="destinations"></div>
+ </div>
  <div id="labels"></div>
  <div id="hudtop">
   <button id="share" title="Пригласить друзей"><svg><use href="#invite"/></svg><span id="roomID"></span></button>
@@ -112,8 +117,8 @@
  </section>
  <div id="confirm" class="pane" hidden><h3 id="exitHead"></h3><p id="exitInfo"></p><div class="choices"><button id="stay">Остаться</button><button id="leave" class="hot">Выйти</button></div></div>
 </section>
-<div id="load" role="status"><b>PHASE</b> Открываем клуб…</div>
-<script src="quest.js?v=10"></script><script src="haven.js"></script>
-<script src="peer.min.js"></script><script src="tracks.js?v=5"></script><script src="library.js?v=5"></script><script src="room.js?v=10"></script>
-<script src="sound.js?v=8"></script><script src="voice.js?v=10"></script><script src="rig.js?v=7"></script><script src="people.js?v=6"></script><script src="mixer.js?v=8"></script><script src="live.js?v=10"></script>
-<script src="phase.js?v=10"></script></body></html>
+<div id="load" role="status"><b>BERGHAIN</b> Открываем клуб…</div>
+<script src="berlin.js?v=11"></script><script src="berlin-light.js?v=11"></script><script src="haven.js"></script>
+<script src="peer.min.js"></script><script src="tracks.js?v=5"></script><script src="library.js?v=5"></script><script src="room.js?v=11"></script>
+<script src="sound.js?v=11"></script><script src="voice.js?v=11"></script><script src="rig.js?v=7"></script><script src="people.js?v=11"></script><script src="mixer.js?v=8"></script><script src="live.js?v=11"></script>
+<script src="phase.js?v=11"></script></body></html>

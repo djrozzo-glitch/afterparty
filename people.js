@@ -48,6 +48,18 @@ function clubPeople(g,program,bytes){
   vec3 light=vec3(.13,.095,.205)+hot*stage*(.92+.84*pulse)+blue*cold*(.42+.86*sweep);
   light+=vec3(.79,.27,.11)*clamp((P.x-4.)*.52,0.,1.);
   if(P.y< -12.)light=P.x<0.?vec3(.97,.43,.22):vec3(.29,.64,.76);
+  ${typeof Berlin!=='undefined'?`
+  if(P.y< -18.){
+   hot=vec3(.99,.52,.24);blue=vec3(.42,.56,.81);
+   light=blue*(.14+.52*max(0.,n.z))+(hot+.42)*max(.0,n.y+.16)*(.31+7./(2.+abs(P.y+19.)));
+  }else if(P.z<-.31){
+   hot=vec3(1.,.22,.072);blue=vec3(.39,.29,.26);
+   light=vec3(.28,.11,.08)+hot*max(.06,n.z+.21)+blue*cold;
+  }else if(P.x< -11.2){
+   hot=vec3(.86,.093,.019);blue=vec3(1.,.59,.32);
+   light=vec3(.34,.074,.061)+hot*stage+blue*cold*.91;
+  }else light*=vec3(.98,.91,.89);
+  `:''}
   float dist=length(eye-P);
   light+=vec3(.46,.395,.33)*max(0.,dot(n,v)+.13)/(1.+dist*.46);
   vec3 edge=blue*cold*.74+hot*stage*.96;
@@ -57,13 +69,13 @@ function clubPeople(g,program,bytes){
   vec3 a=base*light*fold*(.58+.42*smoothstep(.04,1.02,rest.z));
   a+=shine*gloss+rim*(.25+gloss)*edge;
   if(kind==1)a+=base*vec3(.165,.102,.056);
-  a+=min(dist*.047,1.)*vec3(.064,.013,.081);
+  a+=min(dist*.047,1.)*${typeof Berlin!=='undefined'?'(P.y< -18.?vec3(.036,.043,.058):P.x< -11.2?vec3(.088,.022,.018):vec3(.053,.018,.048))':'vec3(.064,.013,.081)'};
   color=vec4(sqrt(a/(.87+a)),1.);
  }`
  const p=program(vs,fs)
  const shadow=program(`#version 300 es
  `+project+`
- uniform vec3 foot[40];
+ uniform vec3 foot[112];
  out vec2 uv;
  void main(){
   uv=vec2(gl_VertexID%2,gl_VertexID/2)*2.-1.;
@@ -98,13 +110,14 @@ function clubPeople(g,program,bytes){
  const poseLoc=loc(p,'bones[0]'),footLoc=loc(shadow,'foot[0]'),passLoc=loc(p,'pass'),tintLoc=loc(p,'tint'),timeLoc=loc(p,'clock'),beatLoc=loc(p,'pulse')
  const {sin,cos,hypot}=Math
  let camera,time,beat
- const actors=new Map(),feet=new Float32Array(40*3),visible=[]
+ const actors=new Map(),feet=new Float32Array(112*3),visible=[]
  function prepare(list,view,t,b){
   const dt=Math.max(.001,Math.min(.1,t-(time??t)))
   camera=view;time=t;beat=b;visible.length=0
   const [x,y,z,yaw]=view
   for(const h of list){
    const dx=h.x-x,dy=h.y-y,d=hypot(dx,dy)
+   if(visible.length>=112)break
    if((d<.43&&Math.abs(h.z-z)<2.7)||!Number.isFinite(h.z)||dx*sin(yaw)+dy*cos(yaw)<-1.25)continue
    let a=actors.get(h.id)
    if(!a){
@@ -117,7 +130,7 @@ function clubPeople(g,program,bytes){
    }
    ClubRig.pose(h,time,a.weights,a.bones)
    a.style=h.style*2;a.detail=d<(h.npc?4.6:7)
-   a.tint=h.npc?(.085+.81*(.5+.5*sin(h.id*16.76))):1
+   a.tint=h.npc?(.052+(typeof Berlin!=='undefined'?.19:.843)*(.5+.5*sin(h.id*16.76))):1
    feet.set([h.x,h.y,h.z],3*visible.length)
    visible.push(a)
   }

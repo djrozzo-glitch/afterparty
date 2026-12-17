@@ -6,7 +6,8 @@ const ClubVoice=(()=>{
   const dx=b.x-a.x,dy=b.y-a.y,dz=ground(b.x,b.y,b.z)-ground(a.x,a.y,a.z)
   const dist=Math.hypot(dx,dy,dz)
   let wall=false
-  if((a.y<-11.85)!==(b.y<-11.85)){
+  if(ground.wall)wall=ground.wall(a,b)
+  else if((a.y<-11.85)!==(b.y<-11.85)){
    const door=a.x+dx*(-11.85-a.y)/dy
    wall=Math.min(Math.abs(door+5.8),Math.abs(door-4.5))>1.02
   }else if(a.y<-11.85&&a.x*b.x<0)wall=true
