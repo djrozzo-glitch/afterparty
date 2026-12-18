@@ -61,6 +61,8 @@ const BerlinLight=`
     c+=vec3(.68,.77,1.)*shine*exp(-1.69*abs(pool+2.*ray.x+(f-.5)))*max(.0,ray.y);
     c+=vec3(.65,.266,.081)*shine*exp(-.66*abs(P.x+5.*ray.x))*max(.0,ray.y);
     c*=.53+.66*det;
+    vec2 foot=(P.xy-vec2(-1.64,-19.36))*vec2(1.63,2.14);
+    c*=1.-.91*exp(-1.66*dot(foot,foot));
    }
    haze=vec3(.058,.072,.097)*min(1.,dist*.014);
   }else if(pano){

@@ -44,7 +44,7 @@ assert.ok(b.acoustics(0,-30,-5)[0]<b.acoustics(0,-14,-5)[0])
 assert.ok(b.acoustics(0,-14,-5)[0]<b.acoustics(0,4,0)[0])
 let state
 const hub=room.authority(tracks,b.ground)
-for(let i=0;i<15;i++)hub.join({name:'Test'+i},m=>{if(m.t==='state')state=m})
+for(let i=0;i<15;i++)hub.join({name:'Test'+i},m=>{if(m.t==='state')state={people:m.people,...m.stages[0]}})
 assert.equal(state.people.length,15)
 for(const p of state.people){
  assert.equal(p.z,-5)

@@ -1,7 +1,9 @@
 // Mix the two decks locally. Transport changes use the host's monotonic clock.
 function clubAudio(report){
- let ac,master,filter,bus,mix,active=false,muted=false,when,where=[0,-10],lastCheck=0
- const cache=new Map(),chains=[]
+ let ac,master,filter,bus,travel,active=false,muted=false,when,where=[0,-10],lastCheck=0
+ const dual=typeof Berlin!=='undefined'
+ const cache=new Map(),chains=[],mixes=[],outputs=[]
+ let focus=0,previousBlend=0
  let duck=1
  function open(){
   if(!ac){
@@ -10,7 +12,21 @@ function clubAudio(report){
    filter=ac.createBiquadFilter();filter.type='lowpass';filter.Q.value=-1
    bus=ac.createDynamicsCompressor();bus.threshold.value=-7;bus.ratio.value=5
    filter.connect(master).connect(bus).connect(ac.destination)
-   for(let i=0;i<2;i++){
+   for(let h=0;h<(dual?2:1);h++){
+    const output=ac.createGain()
+    output.gain.value=dual?0:1;output.connect(filter);outputs.push(output)
+   }
+   if(dual){
+    // A mono constant through an equal-power panner generates two gain envelopes.
+    // The music itself stays stereo. Automating one parameter also handles mid-fade reversals.
+    const control=ac.createConstantSource(),split=ac.createChannelSplitter(2)
+    travel=ac.createStereoPanner()
+    travel.channelCount=1;travel.channelCountMode='explicit';travel.pan.value=-1
+    control.offset.value=1;control.connect(travel).connect(split)
+    outputs.forEach((out,i)=>split.connect(out.gain,i))
+    control.start()
+   }
+   for(let i=0;i<outputs.length*2;i++){
     const gain=ac.createGain(),eq=['lowshelf','peaking','highshelf'].map((type,j)=>{
      const q=ac.createBiquadFilter();q.type=type;q.frequency.value=[180,1100,5500][j];return q
     })
@@ -18,7 +34,7 @@ function clubAudio(report){
     low.type='lowpass';high.type='highpass';low.Q.value=high.Q.value=-2
     low.frequency.value=ac.sampleRate/2;high.frequency.value=0
     level.fftSize=1024
-    eq[0].connect(eq[1]).connect(eq[2]).connect(low).connect(high).connect(level).connect(gain).connect(filter)
+    eq[0].connect(eq[1]).connect(eq[2]).connect(low).connect(high).connect(level).connect(gain).connect(outputs[i>>1])
     chains.push({gain,eq,low,high,level,samples:new Float32Array(level.fftSize)})
    }
   }
@@ -42,7 +58,7 @@ function clubAudio(report){
       for(let pos=0;pos<step;pos+=25)peak=Math.max(peak,Math.abs(samples[Math.floor((t.offset||0)*buffer.sampleRate+j*step+pos)]||0))
       return peak
      })
-     apply()
+     mixes.forEach(apply)
     }).catch(()=>{if(cache.get(i)!==entry)return;cache.delete(i);report('Не удалось загрузить «'+t.name+'». Выбери трек ещё раз.')})
   }
   return cache.get(i)
@@ -53,10 +69,10 @@ function clubAudio(report){
   gate.gain.cancelScheduledValues(at);gate.gain.setTargetAtTime(0,at,.006)
   src.stop(at+.04);c.src=null
  }
- function apply(){
+ function apply(mix,hall){
   if(!active||!ac||!mix)return
   mix.decks.forEach((d,i)=>{
-   const c=chains[i],t=ac.currentTime,dt=Math.max(0,(d.at-when())/1000),at=t+dt
+   const c=chains[i+hall*2],t=ac.currentTime,dt=Math.max(0,(d.at-when())/1000),at=t+dt
    const entry=ready(d.track)
    c.gain.gain.setTargetAtTime(d.gain*Math.cos((i===0?mix.fade:1-mix.fade)*Math.PI/2),t,.022)
    for(const [j,key] of ['bass','mid','high'].entries())c.eq[j].gain.setTargetAtTime(d[key],t,.022)
@@ -82,7 +98,13 @@ function clubAudio(report){
  function distance(x,y,z=0){
   where=[x,y,z]
   if(!ac)return
-  if(typeof Berlin!=='undefined'){
+  if(dual){
+   const blend=Berlin.blend(x,y,z)
+   if(blend!==previousBlend){
+    const jump=Math.abs(blend-previousBlend)>.25
+    travel.pan.setTargetAtTime(2*blend-1,ac.currentTime,jump?.32:.105)
+    previousBlend=blend
+   }
    const [cutoff,gain]=Berlin.acoustics(x,y,z)
    filter.frequency.setTargetAtTime(cutoff,ac.currentTime,.18)
    master.gain.setTargetAtTime(!active||muted?0:duck*gain,ac.currentTime,.18)
@@ -93,23 +115,28 @@ function clubAudio(report){
   master.gain.setTargetAtTime(!active||muted?0:duck*(annex?.28:.68-.22*far),ac.currentTime,.12)
  }
  function check(){
-  if(!active||!mix||!ac||ac.state!=='running'||when()-lastCheck<1600)return
+  if(!active||!ac||ac.state!=='running'||when()-lastCheck<1600)return
   lastCheck=when()
-  mix.decks.forEach((d,i)=>{
-   const c=chains[i]
-   if(!d.on||!c.src||ac.currentTime<c.at)return
-   const error=ClubRoom.position(d,when())-c.start-(ac.currentTime-c.at)*d.rate
-   const len=d.loop?d.loop.end-d.loop.start:cache.get(d.track)?.len||1
-   if(Math.abs(error-Math.round(error/len)*len)>.085){c.stamp='';apply()}
+  mixes.forEach((mix,hall)=>{
+   let resync=false
+   mix.decks.forEach((d,i)=>{
+    const c=chains[i+hall*2]
+    if(!d.on||!c.src||ac.currentTime<c.at)return
+    const error=ClubRoom.position(d,when())-c.start-(ac.currentTime-c.at)*d.rate
+    const len=d.loop?d.loop.end-d.loop.start:cache.get(d.track)?.len||1
+    if(Math.abs(error-Math.round(error/len)*len)>.085){c.stamp='';resync=true}
+   })
+   if(resync)apply(mix,hall)
   })
  }
  return {open,start(clock){when=clock;active=true;lastCheck=0;distance(...where)},
-  set(state){mix=state;apply()},distance,check,context:()=>ac,
+  set(state,hall=0){mixes[hall]=state;apply(state,hall)},
+  focus(hall){focus=hall},distance,check,context:()=>ac,
   speech(on){const next=on?.49:1;if(next!==duck){duck=next;distance(...where)}},
   mute(value){muted=value;if(!value)open();distance(...where)},
   info:i=>cache.get(i),
   level(i){
-   const c=chains[i]
+   const c=chains[focus*2+i],mix=mixes[focus]
    if(!c?.src||!mix)return 0
    c.level.getFloatTimeDomainData(c.samples)
    let peak=0
@@ -121,5 +148,5 @@ function clubAudio(report){
    return buffer.duration
   },
   clear(){for(const key of cache.keys())if(key>=ClubLibrary.initial)cache.delete(key)},
-  stop(){active=false;mix=null;distance(...where);for(const c of chains)shut(c,ac.currentTime)}}
+  stop(){active=false;mixes.length=0;focus=0;distance(0,-10,0);for(const c of chains)shut(c,ac.currentTime)}}
 }

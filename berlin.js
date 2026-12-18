@@ -1,5 +1,6 @@
 // Coordinates are in Blender metres. In the overlap, level is the last supported foot height.
 const Berlin=(()=>{
+ const door=Object.freeze({x:-1.64,y:-19.36,z:-5,angle:.552,scale:1.035})
  const spawn=i=>({x:[0,-.52,.52,-1.03,1.03][i%5],y:-30.5+Math.floor(i/5)*1.14,z:-5})
  const inside=(x,y,a,b,w,d)=>Math.abs(x-a)<w/2+.24&&Math.abs(y-b)<d/2+.24
  function ground(x,y,level=0){
@@ -15,7 +16,7 @@ const Berlin=(()=>{
   if(y< -42.6||y>11.05||x< -23||x>15.5)return NaN
   if(y< -17.46){
    if(u>(y< -21.54?3.12:y< -18.64?3.12:1.32))return NaN
-   if(inside(u,y,2.4,-19.66,.08,.08))return NaN
+   if(Math.hypot(x-door.x,y-door.y)<.58||inside(u,y,2.4,-19.66,.08,.08))return NaN
    return -5
   }
   // 30 risers and the guard rails around the opening on the main level.
@@ -101,12 +102,24 @@ const Berlin=(()=>{
   }
   return false
  }
+ // The flight and the rooms below it share XY. Use the supported level first.
+ function blend(x,y,z){
+  if(x> -8||z<=0)return 0
+  if(x< -10.76)return 1
+  const t=Math.max(0,Math.min(1,(y+7)/7.2))
+  return t*t*(3-2*t)
+ }
+ const hallAt=p=>blend(p.x,p.y,p.z)>=.5?1:0
  function acoustics(x,y,z){
   const depth=Math.min(1,Math.max(0,-z/5))
   if(z< -2.5&&x>11.33)return [x>24?1330:650,x>24?.25:.2]
   if(y< -18)return [220+260*Math.max(0,1-(-18-y)/4),.16]
   if(z<0)return [14500*Math.pow(.055,depth),.57-.26*depth]
-  if(x< -11.2)return [14700,.57]
+  if(x<=-8&&z>0){
+   const q=blend(x,y,z)
+   const far=Math.min(1,Math.hypot(x,9-y)/22)
+   return [(18600-10200*far)*(1-q)+14700*q,(.69-.21*far)*(1-q)+.57*q]
+  }
   if(x>11.2)return [4600,.39]
   const far=Math.min(1,Math.hypot(x,9-y)/22)
   return [18600-10200*far,.69-.21*far]
@@ -120,7 +133,7 @@ const Berlin=(()=>{
   if(i%3)add(2.62+.13*Math.cos(i),-22.1-.773*i,-5,-.4,true)
   if(i%2)add(-2.39+.29*Math.sin(i),-21.53-.773*i,-5,.32,true)
  }
- add(-1.07,-19.28,-5,2.3,true);add(1.15,-19.82,-5,-1.6,true)
+ add(1.42,-20.4,-5,-1.4,true)
  for(let i=0;i<21;i++){
   const side=i%2?-1:1
   add(side*(3.46+(i*.728%3.78)),-12.45+(i*3.13%10),-5,side*1.1,true)
@@ -146,8 +159,8 @@ const Berlin=(()=>{
  const props=assets=>assets.filter(a=>places[a.model]).map(a=>({...a,places:places[a.model]}))
  const lobby=(time,aspect)=>aspect<1?[-2,-46.8,-2.83,.06,.12]:
   [-10+.49*Math.cos(time*.073),-50.15,-2.81,.12+.008*Math.sin(time*.098),.185]
- Object.assign(ground,{spawn,wall})
- return {spawn,ground,walk,walkable,zone,stops,wall,acoustics,guests,props,lobby}
+ Object.assign(ground,{spawn,wall,hallAt})
+ return {door,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,guests,props,lobby}
 })()
 const Quest=Berlin
 if(typeof module!=='undefined')module.exports=Berlin

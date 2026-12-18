@@ -320,10 +320,21 @@ function program(v,f){
 }
 const main=program(vs,fs),post=program(vs2,fs2),U=name=>g.getUniformLocation(main,name)
 g.useProgram(main)
-const atlas=new Image(),surface=new Image(),detail=new Image()
-atlas.src="ink.png"
-surface.src="surface.jpg"
-detail.src="detail.jpg"
+async function retryFile(path,load){
+ try{return await load(path)}
+ catch(first){
+  const next=path+(path.includes('?')?'&':'?')+'retry=1'
+  try{return await load(next)}catch{throw Error('Проверь соединение и обнови страницу. Файл '+path)}
+ }
+}
+function picture(path){
+ return retryFile(path,async file=>{
+  const image=new Image()
+  image.src=file
+  await image.decode()
+  return image
+ })
+}
 async function unpack(name,unit=42){
  const response=await fetch(name)
  if(!response.ok)throw Error('Не удалось загрузить '+name)
@@ -332,13 +343,17 @@ async function unpack(name,unit=42){
  return bytes
 }
 const night=typeof PhaseLive!=='undefined'
-const [bytes,gear,props,cast]=await Promise.all([
- unpack(berlin?'berlin.bin?v=11':'club.bin?v=10'),unpack('gear.bin?v=4'),unpack('props.bin'),
- night?unpack('cast.bin?v=7',1):null,
- atlas.decode(),surface.decode(),detail.decode()
+const [bytes,gear,props,cast,skin,portrait,atlas,surface,detail]=await Promise.all([
+ retryFile(berlin?'berlin.bin?v=12':'club.bin?v=10',unpack),
+ berlin?new Uint8Array(0):retryFile('gear.bin?v=4',unpack),
+ retryFile('props.bin',unpack),
+ night?retryFile('cast.bin?v=7',path=>unpack(path,1)):null,
+ berlin?retryFile('sven.bin?v=12',path=>unpack(path,1)):null,
+ berlin?picture('sven.webp?v=12'):null,
+ picture('ink.png'),picture('surface.jpg'),picture('detail.jpg')
 ])
 const pickupRanges=[[0, 12720], [12720, 504], [13224, 1764], [14988, 2964], [17952, 4632], [22584, 0], [22584, 144]]
-let job=null,actors=null
+let job=null,actors=null,guard=null
 g.uniform1i(U('night'),night?1:0)
 // Separate the translucent print layer from the opaque venue before upload.
 const transparent=i=>i===36||i===58
@@ -421,6 +436,7 @@ function draw(target,pass){
    g.drawArraysInstanced(g.TRIANGLES,first,count,n)
  }
  g.bindVertexArray(null)
+ if(guard&&pass===2){guard.draw(w,h);g.useProgram(main)}
  if(actors&&pass){actors.draw(pass,w,h);g.useProgram(main)}
  if(pass && printCount){
    g.enable(g.BLEND);g.depthMask(false)
@@ -463,9 +479,10 @@ function render(){
 
 if(night){
  actors=clubPeople(g,program,cast)
+ if(berlin)guard=clubDoor(g,program,skin,portrait)
  function frame(cam,figures,t,beat){
   ;[x,y,z,yaw,pitch]=cam
-  actors.prepare(figures,cam,t,beat)
+  actors.prepare(figures,cam,t,beat);guard?.prepare(cam,t)
   g.useProgram(main);g.uniform3f(U('show'),t,beat,0)
   render()
  }

@@ -13,32 +13,52 @@ const ClubRoom=(()=>{
   const offset=back?.82+.60*Math.floor(index/2):1.22+.69*Math.floor((index-8)/2)
   return {x:side*offset,y:back?10.79:10.16,z:.68,yaw:Math.PI+side*.49,dance:0}
  })
+ const panorama=Object.freeze({x:-18.2,y:8.96,z:4,yaw:Math.PI,dance:0})
+ const consoles=[
+  {name:'Berghain',booth,near,waitingSpots},
+  {name:'Panorama Bar',booth:panorama,
+   near:p=>!!p&&p.z===4&&Math.abs(p.x-panorama.x)<3.05&&p.y>=8.62&&p.y<=9.6,
+   waitingSpots:waitingSpots.map((_,i)=>{
+    const side=i%2?1:-1
+    const dist=i<8?.77+.62*Math.floor(i/2):1.09+.62*Math.floor((i-8)/2)
+    return {...panorama,x:panorama.x+side*dist,y:i<8?9.47:8.79,yaw:Math.PI+side*.49}
+   })}
+ ]
  function position(d,t){
   const p=d.pos+(d.on?Math.max(0,t-d.at)*.001*d.rate:0)
   return d.loop&&p>=d.loop.end?d.loop.start+(p-d.loop.start)%(d.loop.end-d.loop.start):p
  }
  function authority(tracks,ground,clock=now){
   const people=new Map(), links=new Map()
-  let dj=null,queue=[],changed=true,serial=0
+  let changed=true,serial=0
   const born=clock(),deck=(track,on)=>({track,on,at:born,pos:0,rate:1,gain:.85,bass:0,mid:0,high:0,filter:0,loop:null,pads:[null,null,null,null]})
-  const mix={decks:[deck(0,true),deck(1,false)],fade:0}
+  const dual=!!ground.hallAt
+  const stages=Array.from({length:dual?2:1},(_,i)=>({
+   dj:null,queue:[],mix:{decks:[deck((2*i)%tracks.length,true),deck((2*i+1)%tracks.length,false)],fade:0}
+  }))
+  const role=id=>stages.findIndex(s=>s.dj===id||s.queue.includes(id))
   const roster=()=>[...people.values()]
   function all(msg){for(const link of links.values())link.send(msg)}
   function snapshot(){
    // Addresses come from the established data channels, never from a guest's profile.
    const addresses=Object.fromEntries([...links].map(([id,l])=>[id,l.address]))
-   all({t:'state',people:roster(),dj,queue,mix,addresses,now:clock()});changed=false
+   const state=dual?{stages}:stages[0]
+   all({t:'state',people:roster(),...state,addresses,now:clock()});changed=false
   }
-  function promote(){
-   dj=null
-   while(queue.length&&!dj){
-    const id=queue.shift()
-    if(near(people.get(id))){dj=id;Object.assign(people.get(id),booth)}
+  function promote(hall){
+   const s=stages[hall],desk=consoles[hall]
+   s.dj=null
+   while(s.queue.length){
+    const id=s.queue.shift(),p=people.get(id)
+    if(desk.near(p)){s.dj=id;Object.assign(p,desk.booth);break}
    }
   }
   function release(id){
-   queue=queue.filter(q=>q!==id)
-   if(dj===id)promote()
+   const hall=role(id)
+   if(hall===-1)return
+   const s=stages[hall]
+   s.queue=s.queue.filter(q=>q!==id)
+   if(s.dj===id)promote(hall)
   }
   function leave(id){
    if(!links.delete(id))return
@@ -72,28 +92,38 @@ const ClubRoom=(()=>{
     const z=ground(m.x,m.y,Number.isFinite(m.z)?m.z:p.z)
     if(!Number.isFinite(z))return
     p.x=m.x;p.y=m.y;p.z=z;p.yaw=m.yaw%(Math.PI*2);changed=true
-    if(!near(p)&&(dj===id||queue.includes(id))){release(id);snapshot()}
+    const hall=role(id)
+    if(hall>=0&&!consoles[hall].near(p)){release(id);snapshot()}
    }else if(m.t==='mic'){
     if(typeof m.on==='boolean'&&p.mic!==m.on){p.mic=m.on;snapshot()}
    }else if(m.t==='dance'){
-    if(id!==dj&&Number.isInteger(m.d)&&m.d>=0&&m.d<=5){p.dance=m.d;changed=true}
+    if(!stages.some(s=>s.dj===id)&&Number.isInteger(m.d)&&m.d>=0&&m.d<=5){p.dance=m.d;changed=true}
    }else if(m.t==='say'){
     const text=clean(m.text,180)
     if(text&&t-link.chat>=420){link.chat=t;all({t:'say',id,name:p.name,text})}
    }else if(m.t==='booth'){
-    // Grant and move in a single snapshot, even for simultaneous requests from the floor.
-    if(!dj||dj===id){dj=id;Object.assign(p,booth)}
-    else if(!queue.includes(id)){
-     const spot=waitingSpots.find(s=>!queue.some(q=>{
+    // Derive the target from the host's validated pose. One guest has at most one role.
+    const hall=dual?ground.hallAt(p):0
+    if((m.hall!==undefined&&m.hall!==hall)||role(id)!==-1)return
+    const s=stages[hall],desk=consoles[hall]
+    if(!s.dj){s.dj=id;Object.assign(p,desk.booth)}
+    else{
+     const spot=desk.waitingSpots.find(a=>!s.queue.some(q=>{
       const other=people.get(q)
-      return Math.hypot(s.x-other.x,s.y-other.y)<.29
+      return Math.hypot(a.x-other.x,a.y-other.y)<.29
      }))
-     Object.assign(p,spot);queue.push(id)
+     if(!spot)return
+     Object.assign(p,spot);s.queue.push(id)
     }
     snapshot()
    }else if(m.t==='release'){
+    const hall=role(id)
+    if(hall<0||(m.hall!==undefined&&m.hall!==hall))return
     release(id);snapshot()
-   }else if(m.t==='mix'&&dj===id&&near(p)){
+   }else if(m.t==='mix'){
+    const hall=role(id)
+    if(hall<0||stages[hall].dj!==id||!consoles[hall].near(p)||(dual&&m.hall!==hall))return
+    const {mix}=stages[hall]
     const {key,value:v,side}=m
     if(!Number.isFinite(v)||![0,1].includes(side))return
     const d=mix.decks[side]
@@ -136,7 +166,7 @@ const ClubRoom=(()=>{
     else if(key==='gain')d.gain=clamp(v,0,1)
     else if(['bass','mid','high'].includes(key))d[key]=clamp(v,-24,9)
     else return
-    all({t:'mix',mix})
+    all({t:'mix',hall,mix})
    }
   }
   function tick(){
@@ -149,7 +179,7 @@ const ClubRoom=(()=>{
   let peer,conn,hub,id,delta=0,best=Infinity,done=false,ready=false,interval,deadline,retry,last=now()
   const transfers=new Set()
   const download=ClubLibrary.receiver(send,song=>tell('library',{song}))
-  const key=(Quest.spawn?'berlin-live-v1-':'phase-live-v1-')+room
+  const key=(Quest.hallAt?'berlin-live-v2-':'phase-live-v1-')+room
   const tell=(type,data={})=>{if(!done)event({t:type,...data})}
   function stop(){
    if(done)return
@@ -254,6 +284,6 @@ const ClubRoom=(()=>{
   }
   return {send,stop,add,peer:()=>peer,time:()=>now()+delta}
  }
- return {code,valid,limit,booth,near,position,authority,connect}
+ return {code,valid,limit,booth,near,consoles,position,authority,connect}
 })()
 if(typeof module!=='undefined')module.exports=ClubRoom

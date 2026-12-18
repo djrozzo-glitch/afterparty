@@ -463,15 +463,21 @@ for x in [-20.18,-16.22]:
   for j in range(33):B(x,y,5.12+j*.126,.048,.095,.073,silver,(0,0,(j%2)*pi/2))
 B(-18.2,7.64,4.92,4.23,1.39,.23,black)
 B(-18.2,7.64,5.054,4.23,1.39,.038,silver)
-for i in [-2,-1,0,1,2]:
- x=-18.2+i*.64
- B(x,7.64,5.146,.61,.72,.15,dark)
- if i:
-  cyl(x,7.81,5.259,.203,.091,black,24);cyl(x,7.81,5.31,.162,.013,silver,24)
-  B(x,7.43,5.228,.34,.17,.052,led)
- else:
-  for j in range(5):
-   for k in range(6):cyl(x-.22+j*.11,7.39+.099*k,5.241,.026,.076,iron,8)
+# Second console on the original chain-suspended table.
+B(-18.2,6.926,4.92,4.18,.03,.19,black)
+label('PANORAMA   BAR',-18.2,6.906,4.918,.153,lamp)
+for side in [-1,1]:
+ x=-18.2+side*1.72
+ B(x,7.36,5.336,.314,.371,.523,dark)
+ B(x,7.55,5.336,.29,.02,.49,black)
+ for dz,r in [(-.081,.115),(.111,.051)]:
+  rod((x,7.561,5.336+dz),(x,7.58,5.336+dz),r,silver,20,r*.82)
+  rod((x,7.58,5.336+dz),(x,7.594,5.336+dz),r*.81,rubber,20,r*.49)
+ B(x,7.58,5.55,.058,.013,.012,sodium)
+ B(-18.2+side*1.506,6.907,4.92,1.016,.01,.023,sodium)
+light('Second mixer',(-18.2,8.05,6.74),(1,.57,.29),84,1.35,(-18.2,7.7,5.13))
+camera('07  •  Panorama DJ',(-18.2,8.96,5.61),(-18.2,0,4.52),19)
+camera('08  •  Tür',(-.34,-21.94,-3.47),(-1.54,-19.35,-3.74),38)
 for i in range(-5,6):
  x=-18.2+.67*i
  B(x,9.79,6.74,.65,.31,3.18,iron)
@@ -583,7 +589,7 @@ B(0,9.21,1.709,4.61,1.11,.086,iron)
 for i in range(-24,25):B(i*.09,8.7,1.21,.045,.086,.91)
 B(0,8.64,1.6,4.45,.04,.034,tape)
 # Keep the sequence for the venue dressing.
-group='12  /  DJ'
+group='12b  /  Players and mixer'
 def dial(x,y,r=.016,high=.032,mat=iron,a=.1):
  cyl(x,y,1.885,r*1.18,.009,rubber,12)
  cyl(x,y,1.889+high*.5,r,high,mat,12)
@@ -662,6 +668,11 @@ for i in range(-2,3):
   B(-.013,9.472,1.915,.004,.04,.004,white)
  for j in range(4):wire((x+j*.08,8.92,1.833),(x+R(-.15,.22),8.57,R(.8,1.58)),.11,.009)
 
+# Reuse the complete equipment with a warm display instead of the main floor's cyan.
+vs,fs,ms=groups['12b  /  Players and mixer']
+groups['12c  /  Panorama players and mixer']=[
+ [V((p.x-18.2,p.y-9.21+7.86,p.z-1.748+5.073)) for p in vs],
+ fs[:],[sodium if m==led else m for m in ms]]
 group='13  /  Trussing'
 def truss(p,q):
  p=V(p);q=V(q);w=(q-p).normalized();u=w.cross(V((0,0,1)));v=V((0,0,1))
@@ -832,6 +843,24 @@ if (root/'Phase-Cast.blend').exists():
   elif i<29:dupe.location=(-18+R(-2.51,2.53),R(-4,5.7),4)
   else:dupe.location=(R(-3.1,3.1),R(-15,-12.1),-5)
   dupe.rotation_euler.z=R(-.66,.66)
+ # A second performer faces the bar's crowd.
+ r=rigs[0];m=r.children[0]
+ dupe=r.copy();people.objects.link(dupe)
+ actor=m.copy();people.objects.link(actor);actor.parent=dupe;actor.modifiers[0].object=dupe
+ dupe.location=(-18.2,8.96,4);dupe.rotation_euler.z=pi
+if (root/'Sven-web.glb').exists():
+ before=set(s.objects)
+ b.ops.import_scene.gltf(filepath=str(root/'Sven-web.glb'))
+ new=set(s.objects)-before
+ pivot=b.data.objects.new('Sven • door',None);s.collection.objects.link(pivot)
+ pivot.location=(-1.64,-19.36,-4.971)
+ pivot.rotation_euler.z=.552;pivot.scale=(1.035,)*3
+ for o in new:
+  if not o.parent:o.parent=pivot
+  if o.type=='ARMATURE' and o.animation_data and o.animation_data.action:
+   ad=o.animation_data;action=ad.action;ad.action=None
+   tr=ad.nla_tracks.new();clip=tr.strips.new('Idle',0,action);clip.repeat=4
+ b.ops.file.pack_all()
 s.frame_set(9)
 for a in b.context.screen.areas:
  if a.type=='VIEW_3D':
