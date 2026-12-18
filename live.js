@@ -129,6 +129,53 @@ function PhaseLive({canvas,frame}){
  $('closeVoice').onclick=()=>panel()
  $('micToggle').onclick=()=>voice?.toggle()
  const panels=['inviteBox','roster','songs','chatPanel','voicePanel','confirm']
+ const wc=berlin?Berlin.wc:null
+ let doors=wc?.cubicles.map(c=>c.initial),promptKey=''
+ function receiveDoors(states,first=false){
+  if(!wc||!Array.isArray(states)||states.length!==wc.travel.length)return
+  const old=doors
+  doors=states.slice()
+  if(first)wc.travel.set(doors)
+  for(let i=0;i<doors.length;i++)wc.closing[i]=!doors[i]&&wc.travel[i]>0
+  // Reconcile an entrance crossed locally while a remote close was in flight.
+  const c=wc.nearDoor(self)
+  if(c&&old[c.id]&&!doors[c.id]&&wc.threshold(c,self)){
+   self.y=c.y+(wc.stall(self)===c.id?-.41:.41)*c.s
+   pose(true)
+  }
+  sound.distance(self.x,self.y,self.z)
+ }
+ function updateDoors(dt){
+  const c=wc.nearDoor(self)
+  let changed=false
+  for(let i=0;i<doors.length;i++){
+   const to=+doors[i],a=wc.travel[i]
+   if(to===a)continue
+   wc.travel[i]=a+Math.sign(to-a)*Math.min(dt/.42,Math.abs(to-a))
+   if(!wc.travel[i])wc.closing[i]=false
+   if(c?.id===i)changed=true
+  }
+  if(changed)sound.distance(self.x,self.y,self.z)
+  const id=c?.id,busy=c&&wc.stall(self)!==id&&people.some(p=>p.id!==myID&&wc.stall(p)===id)
+  const key=c?[id,doors[id],busy].join('/'):'-'
+  if(key===promptKey)return
+  promptKey=key
+  const b=$('slide')
+  b.hidden=!c;$('booth').hidden=!!c
+  if(!c)return
+  b.disabled=!!busy
+  b.querySelector('span').textContent=(busy?'Занято':doors[id]?'Закрыть':'Открыть')+' · '+String(id-wc.rooms[c.room].first+1).padStart(2,'0')
+  b.classList.toggle('shut',!doors[id])
+ }
+ if(berlin)$('slide').onclick=()=>{
+  const c=wc.nearDoor(self)
+  if(!c||!online||held())return
+  if(doors[c.id]&&wc.threshold(c,self)){toast('Сделай шаг от порога.');return}
+  pose(true)
+  send({t:'slide',id:c.id,open:!doors[c.id]})
+  canvas.focus()
+ }
+
  let lastZone=-1
  if(berlin){
   panels.push('floors')
@@ -136,6 +183,7 @@ function PhaseLive({canvas,frame}){
   $('hideFloors').onclick=()=>panel()
   for(const [i,[name,description,x,y,z,yaw,pitch]] of Berlin.stops.entries()){
    const b=document.createElement('button'),title=document.createElement('strong'),detail=document.createElement('small')
+   if(i>=7)b.title=description
    title.textContent=name;detail.textContent=description;b.append(title,detail)
    b.onclick=()=>{
     panel()
@@ -269,6 +317,8 @@ function PhaseLive({canvas,frame}){
    if(!m.online)toast('Связь с PeerJS прервалась. Ждём восстановления сети.')
    return
   }
+  if(m.t==='doors')receiveDoors(m.doors)
+  if(m.t==='blocked')toast(m.message)
   if(m.t==='poses'){peers(m.people);voice?.sync(people)}
   if(m.t==='state'){
    const first=!people.length,previous=dj,oldQueue=queue
@@ -278,6 +328,7 @@ function PhaseLive({canvas,frame}){
     if(gone)toast(gone.name+' покидает клуб')
    }
    peers(m.people)
+   if(berlin)receiveDoors(m.doors,first)
    stages=(m.stages||[m]).map(s=>({dj:s.dj,queue:s.queue.slice(),mix:s.mix}))
    stages.forEach((s,i)=>{sound.set(s.mix,i);setInfo(i)})
    const assigned=stageOf(myID)
@@ -417,7 +468,11 @@ function PhaseLive({canvas,frame}){
   place({...desk().booth,pitch:-.18})
  }
  function restoreSpot(){
-  if(near()&&returnSpot)place(returnSpot)
+  if(near()&&returnSpot){
+   const c=wc?.nearDoor(returnSpot)
+   if(c&&!doors[c.id]&&wc.threshold(c,returnSpot))returnSpot.y=c.y+.51*c.s
+   place(returnSpot)
+  }
   returnSpot=null
  }
  $('move').onclick=()=>{
@@ -461,6 +516,7 @@ function PhaseLive({canvas,frame}){
   keys[e.code]=1
   if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.code))e.preventDefault()
   if(e.repeat)return
+  if(berlin&&e.code==='KeyF'&&!$('slide').hidden)$('slide').click()
   if(e.code==='KeyM')$('volume').click()
   if(e.code==='KeyE')$('booth').click()
   if(/^Digit[1-5]$/.test(e.code))dance(Number(e.code.slice(-1)))
@@ -515,7 +571,7 @@ function PhaseLive({canvas,frame}){
   a.yaw+=Math.atan2(sin(p.yaw-a.yaw),cos(p.yaw-a.yaw))*f
   a.walk=distance>.065;a.dance=p.dance;a.dj=atDesk(p.id);a.beat=beat
   a.z=Quest.ground(a.x,a.y,p.z)
-  if(!Number.isFinite(a.z))a.z=Quest.ground(p.x,p.y,p.z)
+  if(!Number.isFinite(a.z))a.z=p.z
   const [x,y,z,yaw,pitch]=cam,dx=a.x-x,dy=a.y-y,dz=a.z+1.91-z,u=dx*sin(yaw)+dy*cos(yaw)
   const depth=u*cos(pitch)+dz*sin(pitch),zoom=Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth)),focal=.565*innerWidth*zoom
   const sx=innerWidth*.5+(dx*cos(yaw)-dy*sin(yaw))*focal/depth
@@ -548,7 +604,7 @@ function PhaseLive({canvas,frame}){
   let beats=null,pulse=null
   let cam,beat=(preview?(time-previewStart)*.001:s)*Tracks[0].bpm/60,power=.62,figures=[]
   if(online){
-   move(dt,t);if(berlin)updateZone();mixer.tick(time);sound.check()
+   move(dt,t);if(berlin){updateZone();updateDoors(dt)}mixer.tick(time);sound.check()
    const rhythms=stages.map(stage=>rhythm(stage.mix,time))
    beat=rhythms[hall].beat;power=rhythms[hall].power
    beats=rhythms.map(r=>r.beat)

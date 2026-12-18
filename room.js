@@ -33,6 +33,8 @@ const ClubRoom=(()=>{
   let changed=true,serial=0
   const born=clock(),deck=(track,on)=>({track,on,at:born,pos:0,rate:1,gain:.85,bass:0,mid:0,high:0,filter:0,loop:null,pads:[null,null,null,null]})
   const dual=!!ground.hallAt
+  const wc=ground.wc,doors=wc?.cubicles.map(c=>c.initial)
+  const lastSlide=doors?.map(()=>-Infinity)
   const stages=Array.from({length:dual?2:1},(_,i)=>({
    dj:null,queue:[],mix:{decks:[deck((2*i)%tracks.length,true),deck((2*i+1)%tracks.length,false)],fade:0}
   }))
@@ -42,7 +44,7 @@ const ClubRoom=(()=>{
   function snapshot(){
    // Addresses come from the established data channels, never from a guest's profile.
    const addresses=Object.fromEntries([...links].map(([id,l])=>[id,l.address]))
-   const state=dual?{stages}:stages[0]
+   const state=dual?{stages,doors:doors?.slice()}:stages[0]
    all({t:'state',people:roster(),...state,addresses,now:clock()});changed=false
   }
   function promote(hall){
@@ -86,11 +88,28 @@ const ClubRoom=(()=>{
    if(++link.count>85)return
    link.seen=t
    if(m.t==='ping'&&Number.isFinite(m.sent)){link.send({t:'pong',sent:m.sent,now:t});return}
+   if(m.t==='slide'&&wc){
+    const c=wc.nearDoor(p),k=c?.id
+    if(!c||k!==m.id||typeof m.open!=='boolean'||m.open===doors[k]||t-lastSlide[k]<480)return
+    if(!m.open&&roster().some(q=>wc.threshold(c,q))){
+     link.send({t:'blocked',message:'Отойди от порога, чтобы освободить дверь.'});return
+    }
+    if(wc.stall(p)!==k&&roster().some(q=>wc.stall(q)===k)){
+     link.send({t:'blocked',message:'Кабинка занята'});return
+    }
+    doors[k]=m.open;lastSlide[k]=t
+    all({t:'doors',doors:doors.slice()})
+    return
+   }
    if(m.t==='move'){
     if(![m.x,m.y,m.yaw].every(Number.isFinite))return
     // The client identifies the storey. Derive the actual foot height from the venue.
-    const z=ground(m.x,m.y,Number.isFinite(m.z)?m.z:p.z)
+    const z=ground(m.x,m.y,Number.isFinite(m.z)?m.z:p.z,doors)
     if(!Number.isFinite(z))return
+    if(wc){
+     const old=wc.stall(p),next=wc.stall({...m,z})
+     if(next!==old&&next>=0&&!doors[next])return
+    }
     p.x=m.x;p.y=m.y;p.z=z;p.yaw=m.yaw%(Math.PI*2);changed=true
     const hall=role(id)
     if(hall>=0&&!consoles[hall].near(p)){release(id);snapshot()}
@@ -179,7 +198,7 @@ const ClubRoom=(()=>{
   let peer,conn,hub,id,delta=0,best=Infinity,done=false,ready=false,interval,deadline,retry,last=now()
   const transfers=new Set()
   const download=ClubLibrary.receiver(send,song=>tell('library',{song}))
-  const key=(Quest.hallAt?'berlin-live-v2-':'phase-live-v1-')+room
+  const key=(Quest.hallAt?'berlin-live-v3-':'phase-live-v1-')+room
   const tell=(type,data={})=>{if(!done)event({t:type,...data})}
   function stop(){
    if(done)return

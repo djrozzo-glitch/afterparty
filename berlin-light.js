@@ -19,7 +19,40 @@ const BerlinLight=`
   bool lower=P.z<-.37;
   float grainy=clamp(1.+(f-.5)*2.1+.36*(det-.5),.23,1.8);
   if(I==34||I==35||I==33)k=grainy;
-  if(P.x>11.33&&P.y< -11.9&&P.y> -17.9&&P.z< -1.68&&I!=19&&P.x<24.16){
+  bool below=P.z<-.21&&P.y> -1.14&&P.y<6.45&&P.x>2.65&&P.x<8.48;
+  bool wing=P.z>=-.05&&P.z<7.58&&P.x< -2.72&&P.x> -23.66&&P.y< -9.85&&P.y> -17.48;
+  if(wing||below){
+   bool stairs=wing&&P.x> -14.42&&P.x< -12.06;
+   bool upper=wing&&P.z>3.74;
+   float z=below?P.z+5.:(upper?P.z-4.:P.z);
+   float d=below?P.y+1.:-10.-P.y;
+   float center=below?5.56:(upper?-19.75:-7.5);
+   float u=(P.x-center)*(below?-1.:1.);
+   float w=below?2.79:(upper?3.72:4.65);
+   float along=mod(u+w,1.86)-.93;
+   vec3 tint=below?vec3(.075,.73,.92):(upper?vec3(1.,.51,.19):vec3(1.,.052,.014));
+   vec3 soft=below?vec3(.47,.73,.9):vec3(.84,.59,.395);
+   float strip=3.15/(.65+sq(vec3(.29*along,d-3.68,z-3.12)));
+   float cabin=2.57/(.45+sq(vec3(along,d-5.56,z-2.85)));
+   float bounce=1.86/(.61+sq(vec3(.32*along,d-.51,z-2.)));
+   float occlusion=.42+.58*smoothstep(0.,.61,z);
+   float corner=1.-.41*smoothstep(.57,.91,abs(along))*smoothstep(4.29,4.91,d);
+   lit=(soft*(.235+bounce+.35*strip)+tint*(.093+strip)+vec3(.76,.72,.69)*cabin)*corner*occlusion;
+   if(stairs){
+    float ledge=clamp((d-1.55)/4.2,0.,1.)*4.;
+    lit=moon*.22+amber*(.4+3.1/(1.+sq(vec3((P.x+13.24)*.73,mod(d,1.9)-.95,P.z-ledge-2.4))));
+   }
+   if(I==36)lit+=vec3(.27);
+   float sheen=pow(max(0.,ray.z),5.)*.17+.06;
+   c=m.rgb*lit*k*(.71+.29*abs(n.y)+.22*max(n.z,0.));
+   if(I==5||I==6||I==7||I==8||I==26){
+    c+=tint*sheen*grainy*(.24+.64*abs(ray.z));
+    c+=soft*.13*pow(abs(sin((ray.x+.057*along)*6.)),6.);
+   }
+   if(I==2)c+=tint*grainy*.122*exp(-abs(d+ray.y*2.7-3.73));
+   if(I==9||I==10)c+=tint*.027*grainy;
+   haze=tint*.027*min(1.,dist*.21);
+  }else if(P.x>11.33&&P.y< -11.9&&P.y> -17.9&&P.z< -1.68&&I!=19&&P.x<24.16){
    lit=vec3(.11,.112,.14)+amber*4./(.79+sq(vec3(mod(P.x-11.9,2.71)-1.35,abs(P.y+14.)-1.6,P.z+3.41)));
    c=m.rgb*lit*k;
   }else if(P.x>=24.16&&P.y> -17.2&&I!=19){

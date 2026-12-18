@@ -280,7 +280,11 @@ light('Sky',(-12,-30,3),(.48,.66,1),2200,10,(0,-16,7))
 group='03  /  Foyer and garderobe'
 B(0,-9.41,-5.15,23,17.4,.30,floor)
 B(0,-14,-.18,23,8,.36,stone)
-B(0,-.8,-2.5,23,.4,5,cement)
+def lintel(lo,hi,Y,width,Z,H,c,m):
+ for l,u in [(lo,c-1.09),(c+1.09,hi)]:
+  B((l+u)/2,Y,Z+H/2,u-l,width,H,m)
+ B(c,Y,Z+(H+2.56)/2,2.18,width,H-2.56,m)
+lintel(-11.5,11.5,-.8,.4,-5,5,5.56,cement)
 for side in [-1,1]:
  if side<0:B(-11.54,-9.5,-2.5,.4,17,5,cement)
  else:
@@ -372,7 +376,7 @@ B(0,5.5,-.169,22.64,13,.338,floor)
 for side in [-1,1]:B(side*6.76,-5.5,-.169,9.12,9,.338,floor)
 B(0,1,17.76,23,22.5,.48,stone)
 B(0,12.12,8.75,23,.29,17.5,cement)
-B(0,-10.13,8.75,22.75,.26,17.5,stone)
+lintel(-11.375,11.375,-10.13,.26,0,17.5,-9.55,stone)
 for x in [-7.12,7.12]:
  for y in [-6.87,-3.6,1.6,6]:
   B(x,y,8.75,.77,.88,17.5,cement)
@@ -427,7 +431,8 @@ for y,d in [(-4.9,10.2),(7.63,8.74)]:B(-11.25,y,8.75,.34,d,17.5,cement)
 for z,h in [(2,4),(12.48,10.04)]:B(-11.25,1.73,z,.34,3.06,h,cement)
 B(-17.54,0,3.83,13.12,20,.34,floor)
 B(-17.54,0,9.52,13.12,20,.32,stone)
-for y in [-10.12,10.12]:B(-17.5,y,6.68,13.16,.24,5.36,stone)
+B(-17.5,10.12,6.68,13.16,.24,5.36,stone)
+lintel(-24.08,-10.92,-10.12,.24,4,5.36,-18.54,stone)
 B(-23.76,0,6.68,.22,20,5.36,stone)
 for i in [-2,-1,0,1,2]:
  y=i*3.86
@@ -448,7 +453,7 @@ for x in [-15,-19,-21]:
  for y in range(-9,9,3):rod((x,y,8.84),(x,y+.072,8.84),.24,silver,12)
 backbar(-13.41,-4.75,4,8,sodium)
 B(-15.53,-8.29,4.53,3.46,.92,1.06,black);B(-15.53,-8.29,5.108,3.46,1,.119,iron)
-for x in [-22.22,-19.2]:
+for x in [-22.22]:
  B(x,-8.97,4.25,2.61,1.31,.5,wood)
  B(x,-9.41,4.9,2.61,.39,1.18,red)
  B(x,-8.81,4.58,2.56,.86,.16,black)
@@ -775,6 +780,239 @@ for i in range(13):
 B(30.04,-.715,-3.44,5.83,.08,.048,sodium)
 sign('GARTEN',30.02,-.82,-2.93,2.84,0,lamp,.31)
 
+# Public WC wings. The same records drive host validation, collisions and Blender.
+import json
+records=json.loads(next(l.split('const rooms=',1)[1] for l in (root/'berlin.js').read_text().splitlines() if 'const rooms=[' in l))
+sliders={}
+counter=0
+def restroom(i,r):
+ global group,counter
+ group='18  /  WC '+r['name']
+ x,y,z,direction,n,entry=[r[k] for k in ('x','y','z','s','n','entry')]
+ w=n*1.86/2
+ left=-w
+ right=w+(1.70 if i==1 else 0)
+ mid=(left+right)/2
+ e=direction*(entry-x)
+ angle=pi if direction>0 else 0
+ accent=[tape,lamp,led][i]
+ glow=[(1,.052,.022),(1,.42,.13),(.088,.78,.85)][i]
+ def P(u,d,h):return (x+direction*u,y-direction*d,z+h)
+ def tile(u,d,h,a,b,c,m=iron):B(*P(u,d,h),a,b,c,m)
+ def stick(A,D,width,mt=iron,count=8):rod(P(*A),P(*D),width,mt,count)
+ def txt(word,u,d,h,size,mt=white,rev=False):label(word,*P(u,d,h),size,mt,angle+(pi if rev else 0))
+ def wallArt(num,u,d,h,a,b,face=2,rot=0):art(num,*P(u,d,h),a,b,(face+(2 if direction<0 else 0))%4,rot)
+ def mark(u,d,h,size,code,m,flip=False):
+  # Hand-drawn paint marker tags, joined with a tapered diagonal nib.
+  paths=[
+   [[(0,.63),(.37,1),(.1,.04),(.79,.76),(.47,.02),(1,.25)],[(.08,.44),(.96,.62)],[(.05,-.13),(.99,.1)]],
+   [[(0,.36),(.13,.88),(.53,.98),(.64,.74),(.22,.38),(.91,.18),(.98,.44),(.72,.89),(.51,.21),(.25,-.11)],[(0,.02),(1,.67)]],
+   [[(.07,.04),(.38,.93),(.9,.83),(.78,.56),(.16,.29),(.47,.39),(.96,.05)],[(.1,.95),(.97,1.08)],[(0,-.17),(.9,.04),(.69,-.12)]],
+   [[(.03,.57),(.14,.88),(.39,.91),(.58,.61),(.89,.99),(1,.69),(.46,.02),(.03,.57)],[(.69,.99),(.48,.57),(.57,.48),(.34,0)]],
+   [[(-.03,.96),(.25,.25),(.48,.7),(.62,.18),(.98,.93),(.86,.03),(.51,.03),(.28,.11)],[(.09,-.14),(.95,-.05)]]
+  ]
+  # Distort each signature as a separate hand, keeping the stroke joins intact.
+  seed=sin(u*77+h*56+code*21+d*25)
+  slope=.16+.16*seed
+  def pt(u0,h0):
+   a=u0-.5
+   return P(u+size*(a+seed*.061*(h0-.5))*(1 if flip else -1),d,h+size*((.71+.219*seed)*(h0-.5)+slope*a))
+  paths.extend([
+   [[(.05,.46),(.15,.83),(.48,.98),(.82,.88),(.96,.57),(.89,.27),(.67,.05),(.39,.01),(.09,.24),(.05,.46)],[(.28,.51),(.36,.74)],[(.53,.47),(.61,.74)],[(.22,.39),(.31,.28),(.48,.21),(.71,.34),(.83,.57)]],
+   [[(.02,.33),(.37,.95),(.86,.74),(.22,.61),(.27,.28),(.71,.11),(.89,.43),(.49,.72),(.61,1.08)],[(.13,-.09),(.86,.02),(.58,-.16)]],
+   [[(.04,.31),(.26,.97),(.14,.46),(.44,.89),(.28,.11),(.63,.75),(.86,.92),(.49,.08),(.81,.25),(.94,.68),(.96,.12)],[(.31,1.14),(.47,.98),(.6,1.12)],[(.13,.05),(.87,-.08)]],
+   [[(.07,.01),(.42,1.04),(.37,.39),(.91,.8),(.59,.12),(.42,.52),(.93,.05)],[(.02,.52),(.91,.99)]]
+  ])
+  for path in paths[code%len(paths)]:
+   for j,((a,c),(b0,f)) in enumerate(zip(path,path[1:])):
+    dy=f-c;dx=b0-a
+    l=.029/hypot(dx,dy);X,Y=-dy*l,dx*l
+    geo([pt(a+X-.012*dx,c+Y-.012*dy),pt(a-X-.012*dx,c-Y-.012*dy),pt(b0-X*.74+.012*dx,f-Y*.74+.012*dy),pt(b0+X*.74+.012*dx,f+Y*.74+.012*dy)],[(0,1,2,3)],m)
+  if code%3==0:
+   for k in range(3):
+    a=.20+.136*k;t=.07+.085*(k%2)
+    geo([pt(a,t),pt(a+.019,t),pt(a+.008,-.15-.067*k)],[(0,1,2)],m)
+ # A steel approach, low concrete lid, floor pan, fluted transom at the facade.
+ tile(mid,3.7,-.103,right-left+.14,7.02,.198,floor)
+ tile(mid,3.68,3.48,right-left+.17,7.24,.22,stone)
+ tile(mid,7.23,1.69,right-left+.17,.14,3.38,cement)
+ for side in [left,right]:
+  a,b0=(1.61,7.25) if i==0 and side==left else (0,5.75) if i==1 and side==right else (0,7.25)
+  tile(side,(a+b0)/2,1.73,.14,b0-a,3.46,stone)
+  tile(side-.077*(1 if side>0 else -1),(a+b0)/2,.16,.03,b0-a,.32,dark)
+ for t0,t1 in [(left,e-1.09),(e+1.09,right)]:
+  if t1-t0>.05:tile((t0+t1)/2,.13,1.74,t1-t0,.22,3.48,cement)
+ tile(e,.105,3,2.2,.22,.85,iron)
+ for side in (-1,1):
+  tile(e+side*1.048,.08,1.28,.071,.54,2.56,dark)
+  tile(e+side*1.005,-.121,1.49,.018,.023,1.9,accent)
+ tile(e,.09,2.554,2.16,.5,.056,chrome)
+ tile(e,.12,.007,2.12,.46,.014,silver)
+ sign(['KLOBAR   /   WC','WC   /   PANO','WC   /   SÄULE'][i],*P(e,-.105,2.89),2.34,angle,accent,.202)
+ # Projecting two-sided wayfinding blade, above head height.
+ badge=P(e+.98,-.53,2.52)
+ B(*badge,.087,.73,.507,black)
+ for side in (-1,1):
+  label('WC',badge[0]+side*.052,badge[1],badge[2],.273,accent,side*pi/2)
+ tile(e+.98,-.88,2.51,.091,.032,.483,accent)
+ txt(['BERGHAIN','PANORAMA BAR','SÄULE'][i],e,.265,2.85,.16,lamp,True)
+ for j in range(4):
+  stick((left+.14,2.59+.097*j,3.2),(right-.14,2.59+.097*j,3.2),.037,[silver,iron,red,dark][j])
+ for j in range(n):
+  a=-w+.93+j*1.86
+  tile(a,3.73,3.17,1.73,.28,.14,dark)
+  for off in [-.065,.065]:stick((a-.74,3.73+off,3.09),(a+.74,3.73+off,3.09),.025,accent)
+  for d in [3.65,5.77]:
+   light('WC / '+r['name'],P(a,d,2.91),glow if d<5 else (.82,.81,1),36 if d<5 else 19,1.27)
+  tile(a,6.99,2.875,1.77,.091,.65,black)
+  tile(a,6.93,2.875,1.679,.041,.568,glass)
+  for q in range(6):tile(a,6.89,2.665+.082*q,1.65,.032,.027,iron)
+  tile(a,6.918,3.089,1.668,.019,.036,flood)
+  tile(a,6.84,2.51,1.77,.29,.036,silver)
+ # Sink runs flank the approach. No mirrors.
+ def basin(start,end):
+  width=end-start
+  if width<.82:return
+  a=(start+end)/2
+  tile(a,.29,1.51,width,.065,1.42,dark)
+  tile(a,.35,1.97,width-.11,.084,.085,lamp)
+  tile(a,.63,.694,width,.62,.053,silver)
+  tile(a,.906,.79,width,.063,.17,iron)
+  tile(a,.906,.89,width,.076,.031,chrome)
+  for pos in [start+.02,end-.02]:tile(pos,.614,.79,.04,.62,.17,silver)
+  ct=max(1,int(width/.81))
+  for j in range(ct):
+   pos=start+width*(j+.5)/ct
+   for d,h,D,H in [(.29,1.14,.596,1.14),(.596,1.14,.596,1.045),(.598,.7,.598,.368),(.598,.368,.22,.368)]:
+    stick((pos,d,h),(pos,D,H),.023 if h>1 else .043,chrome)
+   tile(pos,.37,1.14,.154,.064,.13,silver)
+   cyl(*P(pos,.59,.729),.053,.009,dark)
+   mark(pos,.337,1.58,.48,j+i,silver,True)
+  light('Washlight',P(a,1.17,1.96),(1,.79,.48),36,1.5,P(a,.32,.92))
+ if i==0:
+  basin(e+1.29,2.4)
+  tile(3.564,1.39,.54,1.48,2.34,1.08,dark)
+  tile(3.564,1.39,1.124,1.57,2.42,.09,chrome)
+  tile(3.564,2.574,.78,1.41,.016,.028,neon)
+  tile(3.564,.32,1.86,1.52,.117,1.63,rubber)
+  for j in range(2):
+   tile(3.56,.54,1.27+.45*j,1.44,.38,.04,iron)
+   tile(3.56,.69,1.29+.45*j,1.44,.034,.022,tape)
+   for k in range(7):
+    a=2.994+k*.176;h=1.316+.45*j
+    cyl(*P(a,.538,h+.117),.058,.234,[amber,bottle,iron][(j+k)%3],8)
+    cyl(*P(a,.538,h+.272),.026,.082,iron,7)
+    tile(a,.60,h+.12,.083,.012,.07,white)
+  txt('KLOBAR',3.56,.39,2.33,.203,lamp,True)
+  tile(left+.297,2.831,.38,.49,1.51,.19,black)
+  tile(left+.296,2.831,.49,.5,1.51,.083,red)
+  wallArt(5,left+.086,2.85,1.599,1.73,1.52,3,.03)
+  sign('PANORAMA   /   UP',*P(left+.07,.81,2.44),1.53,pi/2,lamp,.116)
+ elif i==1:
+  basin(e+1.33,right-.22)
+  tile(-1.85,.57,.292,3.38,.575,.367,iron)
+  tile(-1.85,.57,.505,3.43,.591,.11,wood)
+  tile(-1.85,.365,.81,3.43,.125,.54,red)
+  wallArt(6,-1.69,.269,1.93,2.86,1.51,0)
+  sign('BERGHAIN   /   DOWN',*P(right-.06,6.46,2.45),1.53,-pi/2,lamp,.112)
+ else:
+  basin(left+.17,-1.3);basin(1.3,right-.17)
+ for side in [left,right]:
+  if i==0 and side==left:continue
+  for k in range(3):
+   wallArt([12,5,13,6][(i+k)%4],side+(.084+.009*k)*(1 if side==left else -1),1.48+.92*k,1.33+.36*(k%2),1.47,1.51,3 if side==left else 1,.09*(-1)**k)
+ for k in range(2):
+  light('Industrial / bounce',P((.26 if k else -.26)*w,2.46,2.76),(1,.68,.39) if i!=2 else (.58,.76,1),55,2.8)
+ # Dense square joints and a perforated drain.
+ for j in range(14):tile(mid,.35+j*.51,.001,right-left-.05,.011,.004,iron)
+ for j in range(1,ceil((right-left)/.51)):tile(left+j*.51,3.64,.001,.012,6.82,.004,dark)
+ tile(mid,3.901,.009,right-left-.29,.154,.012,black)
+ for j in range(5):tile(mid,3.838+j*.029,.017,right-left-.31,.012,.007,silver)
+
+ # Cubicles. Faces, numbers, handles and paint move together on each rail.
+ for j in range(n+1):
+  a=-w+j*1.86
+  tile(a,5.755,1.228,.073,2.84,2.456,dark)
+  tile(a,4.32,1.21,.105,.119,2.42,silver)
+  tile(a,4.257,1.553,.029,.012,.61,accent)
+  if j==n:continue
+  a+=.93
+  tile(a,4.34,2.379,1.86,.241,.168,black)
+  tile(a,4.206,2.353,1.81,.036,.03,chrome)
+  tile(a,4.29,2.205,1.86,.037,.047,iron)
+  tile(a-.598,4.335,1.138,.584,.19,2.276,iron)
+  tile(a-.598,4.224,1.761,.418,.04,.418,black)
+  txt('%02d'%(j+1),a-.598,4.197,1.746,.251,lamp)
+  tile(a-.598,4.199,2.034,.414,.02,.036,accent)
+  mark(a-.613,4.219,1.128,.51,j+i,white)
+  mark(a-.57,4.209,.72,.44,j+1,black)
+  for k in range(2):
+   wallArt((j*2+k+i)%4,a-.59+.046*k,4.21-.012*k,1.417-.41*k,.246,.199,2,.117*(-1)**k)
+  static=group
+  for pane in range(2):
+   group='19  /  '+r['name']+'   '+str(j+1)+' · '+str(pane+1)
+   sliders[group]=(counter,-direction*.59*(pane+1),j==0)
+   b0=a-.016+.59*pane;d=4.34+.064*pane
+   tile(b0,d,1.147,.594,.059,2.21,[silver,iron,dark][i])
+   rng=random.Random(301+i*568+j*9+pane)
+   for v in [-1,1]:
+    face=d+.033*v
+    tile(b0,face,.184,.582,.009,.21,dark)
+    tile(b0,face,2.077,.559,.01,.139,black)
+    tile(b0,face,1.948,.555,.008,.024,brass)
+    for k in range(5):tile(b0,face+.006*v,2.032+.023*k,.494,.009,.01,iron)
+    mark(b0,face+.009*v,rng.uniform(1.43,1.62),rng.uniform(.43,.512),rng.randrange(9),black if i==0 else white,v>0)
+    mark(b0-.05,face+.014*v,rng.uniform(.68,.948),rng.uniform(.31,.414),rng.randrange(9),[red,brass,silver][i],v>0)
+    if rng.random()>.33:mark(b0+.029,face+.019*v,rng.uniform(.87,1.27),rng.uniform(.25,.37),rng.randrange(9),white if i==0 else black,v>0)
+    if pane==1:
+     tile(b0+.197,face+.012*v,1.07,.121,.023,.404,black)
+     stick((b0+.197,face+.058*v,.942),(b0+.197,face+.058*v,1.184),.023,chrome)
+     for h in [.946,1.18]:stick((b0+.197,face,h),(b0+.197,face+.058*v,h),.023,silver)
+  group=static;counter+=1
+  # Rolled stainless bowl with a dark rubber rim, pan, water and pedestal.
+  rings=[(.137,.184,.036),(.146,.19,.199),(.22,.279,.319),(.226,.302,.395),(.21,.296,.412),(.168,.238,.411),(.141,.206,.318),(.073,.118,.218)]
+  def loop(R0,R1,H):return [P(a+R0*cos(j*tau/18),6.674+R1*sin(j*tau/18),H) for j in range(18)]
+  for k,(A,D) in enumerate(zip(rings,rings[1:])):
+   geo(loop(*A)+loop(*D),[(j,(j+1)%18,(j+1)%18+18,j+18) for j in range(18)],chrome if k in [2,3] else rubber if k==4 else silver)
+  geo(loop(*rings[-1]),[tuple(range(18))],glass)
+  tile(a,7.011,.559,.761,.278,1.118,iron)
+  tile(a,7.006,1.122,.793,.301,.05,chrome)
+  tile(a,6.852,.914,.262,.051,.157,black)
+  for k in range(2):tile(a-.058+.116*k,6.82,.913,.108,.023,.088,silver)
+  stick((a-.705,6.68,.74),(a-.705,6.464,.74),.075,white,12)
+  tile(a-.79,6.561,.82,.22,.262,.034,silver)
+  tile(a,5.51,2.839,.72,.12,.083,lamp)
+  wallArt([12,6,13][(j+i)%3],a,7.137,1.813,1.62,1.21,2,.047)
+  for k in range(2):
+   wallArt([6,5,12,13][(i+j+k)%4],a+(.877 if k else -.877),5.58,1.49,1.798,1.58,1 if k else 3,.071)
+  mark(a+.04,7.123,1.69,1.09,j+4+i,white)
+  mark(a-.015,7.115,1.81,.645,j+1,black)
+ camera(['09  •  Klobar','10  •  Panorama WC','11  •  Säule WC'][i],P(min(right-.48,1.99) if i!=0 else -3.76,1.42,1.64),P(-.76 if i!=0 else -.978,4.43,1.22),17)
+for i,r in enumerate(records):restroom(i,r)
+group='20  /  Klobar stairs'
+B(-13.24,-10.78,-.079,2.19,1.56,.158,floor)
+B(-13.24,-16.50,3.913,2.19,1.5,.174,floor)
+B(-13.24,-10.076,3.66,2.22,.147,7.33,cement)
+B(-13.24,-17.205,3.66,2.22,.136,7.33,cement)
+B(-13.24,-13.6,7.31,2.22,7.17,.19,cement)
+B(-14.33,-12.88,1.963,.155,5.77,3.93,stone)
+B(-14.33,-16.5,1.865,.155,1.52,3.73,stone)
+B(-12.15,-14.45,5.322,.157,5.7,3.97,stone)
+B(-12.15,-10.8,5.323,.157,1.608,3.97,stone)
+for j in range(20):
+ top=(j+1)*.2
+ Y=-11.55-j*.21
+ B(-13.24,Y-.105,top-.10,2.086,.21,.2,dark)
+ B(-13.24,Y-.014,top-.006,2.049,.028,.019,silver)
+ for side in (-1,1):B(-13.24+side*.82,Y-.007,top+.001,.315,.019,.01,led if not j%3 else iron)
+for x in [-14.14,-12.34]:
+ rail(x,-11.55,x,-15.75,.09,4.09)
+ beam((x,-11.55,.22),(x,-15.75,4.22),.03,.026,lamp)
+for j in range(3):
+ light('Stairwell',(-13.24,-11.87-1.884*j,2.84+j*1.72),(1,.42,.18),39,1.32,kind='POINT')
+sign('PANORAMA',-13.24,-17.092,5.88,1.96,pi,lamp,.207)
+sign('KLOBAR',-13.24,-10.21,2.097,1.68,0,tape,.237)
+
 group='14  /  Sky surround'
 B(0,-22,10,100,82,82,sky)
 # The unmodified faces are the identical source for Blender and the browser.
@@ -788,6 +1026,13 @@ for name,(vs,fs,ms) in groups.items():
  me.polygons.foreach_set('material_index',[keys.index(m) for m in ms])
  me.update();ob=b.data.objects.new(name,me);s.collection.objects.link(ob)
  if name.startswith('14'):ob.hide_render=True;ob.hide_set(True)
+ slide=sliders.get(name)
+ if slide:
+  idx,dx,opened=slide
+  ob['WC']=idx+1
+  for frame,op in [(1,opened),(20,opened),(37,not opened),(92,not opened),(109,opened),(120,opened)]:
+   ob.location.x=dx if op else 0
+   ob.keyframe_insert(data_path='location',index=0,frame=frame)
  printed=name.startswith('17')
  if printed:
   uv=me.uv_layers.new(name='Printing')
@@ -801,6 +1046,8 @@ for name,(vs,fs,ms) in groups.items():
   if not any(normal):continue
   for i in t.vertices:
    u,v=uvs[i] if printed else (0,0)
+   # Static opaque faces have no UVs. Moving panels encode the door ID and signed stroke.
+   if slide:u,v=(idx+1)/32,.5+dx/3
    payload.extend(pack(*positions[i],*normal,k,round(65535*u),round(65535*v)))
  print(name,len(me.loop_triangles))
 data=gzip.compress(payload,6,mtime=0)

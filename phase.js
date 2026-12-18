@@ -12,13 +12,18 @@ layout(location=4) in vec3 offset;
 layout(location=5) in vec2 turn;
 uniform vec3 eye,rightV,upV,front;
 uniform float elapsed;
-${berlin?'uniform highp vec3 show;':''}
+${berlin?'uniform highp vec3 show;uniform highp float slide[12];':''}
 uniform vec2 size;
 uniform highp int pass;
 vec3 proj(vec3 p){return vec3((p.y+.68*p.x)/19.,(p.z+.382*p.x-4.)/9.,p.x*.1);}
 void main(){
  st=uv0;P=position/480.;N=normal/126.;I=int(index);
  ${berlin?`
+ // Opaque panels carry door number and travel instead of texture coordinates.
+ if(I<36&&st.x>0.01){
+  int doorId=clamp(int(round(st.x*32.))-1,0,11);
+  P.x+=(st.y-.5)*3.*slide[doorId];
+ }
  // Raise the slats together for a brief wash of morning light.
  if(I==10 && abs(P.x+23.41)<.077 && P.z>4.7 && P.z<8.57){
    float openAmount=pow(.5+.5*sin(.42*show.x),5.);
@@ -344,7 +349,7 @@ async function unpack(name,unit=42){
 }
 const night=typeof PhaseLive!=='undefined'
 const [bytes,gear,props,cast,skin,portrait,atlas,surface,detail]=await Promise.all([
- retryFile(berlin?'berlin.bin?v=12':'club.bin?v=10',unpack),
+ retryFile(berlin?'berlin.bin?v=13':'club.bin?v=10',unpack),
  berlin?new Uint8Array(0):retryFile('gear.bin?v=4',unpack),
  retryFile('props.bin',unpack),
  night?retryFile('cast.bin?v=7',path=>unpack(path,1)):null,
@@ -484,6 +489,7 @@ if(night){
   ;[x,y,z,yaw,pitch]=cam
   actors.prepare(figures,cam,t,beat);guard?.prepare(cam,t)
   g.useProgram(main);g.uniform3f(U('show'),t,beat,0)
+  if(berlin)g.uniform1fv(U('slide[0]'),Berlin.wc.travel)
   render()
  }
  onresize=resize;resize();PhaseLive({canvas:c,frame})
