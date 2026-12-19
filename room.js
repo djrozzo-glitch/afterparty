@@ -194,6 +194,34 @@ const ClubRoom=(()=>{
   }
   return {join,recv,leave,tick,size:()=>people.size}
  }
+ // One local visitor. Reuse the venue rules and deck clock without a room ID,
+ // signaling, audio calls, heartbeat or any network transport.
+ function solo({profile,event}){
+  const venue=authority(Tracks,Quest.ground)
+  let id,done=false
+  queueMicrotask(()=>{
+   if(done)return
+   venue.join(profile,m=>{
+    if(done)return
+    if(m.t==='welcome'){
+     id=m.id
+     event({t:'joined',id,solo:true})
+    }else event(m)
+   })
+  })
+  return {
+   time:now,
+   send(m){if(!done&&id)venue.recv(id,m)},
+   add(name,bpm,bytes){
+    if(done||!id)return
+    ClubLibrary.add(name,bpm,bytes)
+    const song=Tracks.at(-1)
+    song.artist='Мой трек'
+    event({t:'library',song})
+   },
+   stop(){done=true}
+  }
+ }
  function connect({room,create,profile,event}){
   let peer,conn,hub,id,delta=0,best=Infinity,done=false,ready=false,interval,deadline,retry,last=now()
   const transfers=new Set()
@@ -248,8 +276,13 @@ const ClubRoom=(()=>{
    })
    c.on('close',drop);c.on('error',drop)
   }
-  function dial(){
+  async function dial(){
    if(done)return
+   if(globalThis.loadClubNetwork){
+    try{await globalThis.loadClubNetwork()}
+    catch{fail('Не удалось загрузить режим для друзей. Попробуй ещё раз или выбери свободную прогулку.');return}
+    if(done)return
+   }
    try{
     if(!globalThis.Peer||!globalThis.RTCPeerConnection){fail('Этот браузер не поддерживает WebRTC. Попробуй Chrome или Safari.');return}
     peer=new Peer(create?key:undefined,{debug:0,secure:true})
@@ -303,6 +336,6 @@ const ClubRoom=(()=>{
   }
   return {send,stop,add,peer:()=>peer,time:()=>now()+delta}
  }
- return {code,valid,limit,booth,near,consoles,position,authority,connect}
+ return {code,valid,limit,booth,near,consoles,position,authority,solo,connect}
 })()
 if(typeof module!=='undefined')module.exports=ClubRoom

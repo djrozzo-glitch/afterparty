@@ -73,3 +73,35 @@
 #destinations button:nth-child(n+8) strong{font-size:clamp(10px,3vw,13px)}
 #destinations button:nth-child(n+8)[aria-current=true]::before{filter:drop-shadow(0 0 4px var(--hot))}
 @media(max-height:700px){#destinations button:nth-child(-n+7){padding-block:5px}}
+
+/* The venue is the primary action, both social options remain directly accessible. */
+#hero p{max-width:37em;text-wrap:balance}
+#hero .choices{gap:16px}
+#roam{gap:25px;padding:0 23px;font-weight:650}
+#roam svg{transition:transform .18s ease}
+#roam:hover svg{transform:translateX(3px)}
+#hero .together{display:flex;align-items:center;gap:8px}
+#hero .together button{height:46px;padding:0 16px;gap:8px;font-size:14px;background:#0a0c12a6;border-color:#fff4}
+#hero .together button:hover{background:#24252c}
+#hero .together svg{width:18px;height:18px}
+#session.solo #hudtop{justify-content:flex-end}
+#session.solo #where{top:max(env(safe-area-inset-top),var(--pad));left:var(--pad);transform:none}
+#session.solo #msg{top:calc(max(env(safe-area-inset-top),var(--pad)) + 53px)}
+#session.solo #floors{left:var(--pad);transform:none}
+@media(max-width:760px){
+ #hero .choices{align-items:stretch;flex-direction:column;gap:10px;max-width:410px}
+ #roam{height:52px;justify-content:space-between}
+ #hero .together button{padding:0 7px;flex:auto;font-size:clamp(12px,3.55vw,14px);gap:5px}
+ #hero .together svg{width:16px}
+ #hero p{max-width:345px}
+ #session.solo #where{height:39px;max-width:calc(100% - 150px);padding-inline:10px}
+ #session.solo #zone{overflow:hidden;text-overflow:ellipsis}
+ #floorline>span{font-size:clamp(11px,3vw,13px)}
+}
+@media(max-width:355px){#hero .together svg{display:none}}
+@media(max-height:500px) and (min-width:540px){
+ #hero .choices{flex-direction:row;align-items:center;max-width:none;gap:8px}
+ #hero .together button,#roam{font-size:13px;padding:0 11px;gap:6px}
+ #hero .together svg{display:none}
+ #hero p{max-width:none;font-size:14px}
+}

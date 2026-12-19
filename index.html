@@ -3,12 +3,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090812">
-<meta name="description" content="Berghain по воспоминаниям. Неофициальная 3D-реконструкция. Berghain и Panorama Bar с двумя независимыми диджейскими сетами в одной комнате.">
+<meta name="description" content="Прогуляйся по Berghain, встань за пульт в главном зале или Panorama Bar. Неофициальная 3D-реконструкция по воспоминаниям посетителей. Можно зайти с друзьями.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2313101c'/%3E%3Cpath d='M4 23 10 9M12 23 18 9M20 23 26 9' stroke='%23ff562b' stroke-width='5'/%3E%3C/svg%3E">
 <title>Afterparty · Berghain · Berlin</title>
 <link rel="stylesheet" href="live.css?v=8">
 <link rel="stylesheet" href="mixer.css?v=9">
-<link rel="stylesheet" href="berlin.css?v=13"></head>
+<link rel="stylesheet" href="berlin.css?v=14"></head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
@@ -26,16 +26,19 @@
 </svg>
 <canvas id="view" aria-label="Клуб Berghain" tabindex="0"></canvas>
 <section id="lobby">
- <header><div class="brand"><svg viewBox="0 0 30 26"><path d="M1 22 9 4h5L6 22zm8 0 8-18h5l-8 18zm8 0 8-18h5l-8 18z"/></svg>Afterparty</div><span class="live">LIVE</span>
+ <header><div class="brand"><svg viewBox="0 0 30 26"><path d="M1 22 9 4h5L6 22zm8 0 8-18h5l-8 18zm8 0 8-18h5l-8 18z"/></svg>Afterparty</div>
  <div class="break"></div><a href="phase.html">PHASE</a><a href="quest.html">Квест</a></header>
  <main id="hero">
   <div class="over"><span class="spark"></span>BERLIN &nbsp; / &nbsp; FRIEDRICHSHAIN</div>
   <h1>BERGHAIN</h1>
-  <p>Неофициальная реконструкция по воспоминаниям</p>
-  <div class="choices"><button class="hot" id="create"><svg><use href="#plus"/></svg>Создать комнату</button>
+  <p>Неофициальная 3D-реконструкция по воспоминаниям посетителей</p>
+  <div class="choices">
+   <button class="hot" id="roam">Свободная прогулка<svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+   <div class="together"><button id="create"><svg><use href="#plus"/></svg>Создать комнату</button>
    <button id="join"><svg><use href="#invite"/></svg>Войти по коду</button></div>
+  </div>
  </main>
- <div id="floorline"><span>До 15 гостей &nbsp; · &nbsp; Без регистрации</span>
+ <div id="floorline"><span>Два танцпола &nbsp; · &nbsp; Можно сыграть свой сет</span>
  <button id="listen"><svg><use href="#sound"/></svg><span>Послушать сет</span><i class="bars"></i></button></div>
  <form hidden id="setup">
   <button type="button" class="plain" id="cancel">Назад</button>
@@ -79,7 +82,8 @@
    <div class="bar"><b>Музыка комнаты</b><button class="plain" id="closeSongs" aria-label="Закрыть треки"><svg><use href="#x"/></svg></button></div>
    <div id="catalog"></div>
    <form id="import">
-    <small>Гости получат копию MP3 через прямое соединение. Выбирай только музыку, которой можешь делиться. До 3 файлов по 12 МБ, каждый до 6 минут.</small>
+    <small id="sharedHelp">Гости получат копию MP3 через прямое соединение. Выбирай только музыку, которой можешь делиться. До 3 файлов по 12 МБ, каждый до 6 минут.</small>
+    <small hidden id="soloHelp">Треки останутся в этой вкладке до выхода из клуба. До 3 MP3 по 12 МБ, каждый до 6 минут.</small>
     <input id="mp3" aria-label="Файл MP3" required type="file" accept=".mp3,audio/mpeg">
     <div class="bar"><label for="tempo">BPM</label><input id="tempo" type="number" step=".1" value="124" required min="50" max="240"><button class="hot" id="addSong">Добавить в зал</button></div>
     <small id="fileStatus" role="status"></small>
@@ -121,8 +125,8 @@
 <div id="load" role="status"><b>BERGHAIN</b> Открываем клуб…</div>
 <template id="clientFiles">
 <script src="berlin.js?v=13"></script><script src="berlin-light.js?v=13"></script><script src="haven.js"></script>
-<script src="peer.min.js"></script><script src="tracks.js?v=5"></script><script src="library.js?v=5"></script><script src="room.js?v=13"></script>
-<script src="sound.js?v=13"></script><script src="voice.js?v=13"></script><script src="rig.js?v=7"></script><script src="sven.js?v=13"></script><script src="people.js?v=13"></script><script src="mixer.js?v=8"></script><script src="live.js?v=13"></script>
+<script src="tracks.js?v=5"></script><script src="library.js?v=5"></script><script src="room.js?v=14"></script>
+<script src="sound.js?v=13"></script><script src="rig.js?v=7"></script><script src="sven.js?v=13"></script><script src="people.js?v=13"></script><script src="mixer.js?v=8"></script><script src="live.js?v=14"></script>
 <script src="phase.js?v=13"></script>
 </template>
 <script>
@@ -140,6 +144,12 @@
    }
    document.head.appendChild(tag)
   })
+  // Keep the walk available even when WebRTC or the multiplayer files are unavailable.
+  const optional=new Map()
+  window.loadClubNetwork=()=>Promise.all(['peer.min.js','voice.js?v=13'].map(path=>{
+   if(!optional.has(path))optional.set(path,load(path).catch(error=>{optional.delete(path);throw error}))
+   return optional.get(path)
+  }))
   const bootFile=files.pop()
   const tracks=files.find(path=>path.startsWith('tracks.js'))
   const catalog=files.find(path=>path.startsWith('library.js'))

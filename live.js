@@ -4,7 +4,7 @@ function PhaseLive({canvas,frame}){
  const berlin=typeof Berlin!=='undefined'
  const guest=()=>({x:0,y:-9.75,z:0,yaw:0,pitch:.055,dance:0,walk:false,stride:0})
  let cameraFloor=0
- let session=null,online=false,isHost=false,self=guest(),myID,style=0,people=[],dj=null,queue=[],mix=null,mode='home',muted=false,preview=false
+ let session=null,active=false,solo=false,isHost=false,self=guest(),myID,style=0,people=[],dj=null,queue=[],mix=null,mode='home',muted=false,preview=false
  let nextSend=0,lastPose='',msgTimeout,keys={},joy=[0,0],previewStart=0,lastFrame=0
  const remotes=new Map(),contacts=new Map()
  let stages=[],hall=0
@@ -64,6 +64,13 @@ function PhaseLive({canvas,frame}){
   $('policy').textContent=create?'Приглашай друзей по ссылке. Вечеринка идёт, пока эта вкладка открыта.':'Соединение с организатором через WebRTC. Входи по приглашению от знакомых.'
   $('error').textContent='';$('code').value=code
  }
+ if(berlin)$('roam').onclick=()=>{
+  if(session||mode!=='home')return
+  if(preview)togglePreview()
+  sound.open();sound.mute(muted)
+  isHost=false
+  session=ClubRoom.solo({profile:{name:$('nick').value.trim()||'Гость',style},event:receive})
+ }
  $('create').onclick=()=>menu(true)
  $('join').onclick=()=>menu(false)
  function resetLink(){history.replaceState(null,'',location.pathname+location.search)}
@@ -74,7 +81,7 @@ function PhaseLive({canvas,frame}){
  $('cancel').onclick=cancel
  function parseCode(s){return s.trim().split('#room=').pop().toUpperCase().replace(/[\s-]/g,'')}
  function invited(){
-  if(location.hash.startsWith('#room=')&&!online){session?.stop();session=null;menu(false,parseCode(location.hash))}
+  if(location.hash.startsWith('#room=')&&!active){session?.stop();session=null;menu(false,parseCode(location.hash))}
  }
  invited();window.addEventListener('hashchange',invited)
  $('setup').onsubmit=e=>{
@@ -169,7 +176,7 @@ function PhaseLive({canvas,frame}){
  }
  if(berlin)$('slide').onclick=()=>{
   const c=wc.nearDoor(self)
-  if(!c||!online||held())return
+  if(!c||!active||held())return
   if(doors[c.id]&&wc.threshold(c,self)){toast('Сделай шаг от порога.');return}
   pose(true)
   send({t:'slide',id:c.id,open:!doors[c.id]})
@@ -230,27 +237,43 @@ function PhaseLive({canvas,frame}){
   if(on){panel();resetInput()}
   $('mixer').hidden=!on;$('session').classList.toggle('mixing',on)
  }
- function enter({room,id}){
-  online=true;mode='play';myID=id;self=guest();self.style=style;cameraFloor=0
+ function enter({room='',id,solo:local=false}){
+  solo=local
+  if(berlin){
+   $('session').classList.toggle('solo',solo)
+   for(const name of ['share','who','voiceBtn','showChat'])$(name).hidden=solo
+   const title=solo?'Мои треки':'Музыка комнаты'
+   $('library').title=title;$('library').setAttribute('aria-label',title)
+   $('songs').querySelector('b').textContent=title
+   $('soloHelp').hidden=!solo;$('sharedHelp').hidden=solo
+   $('addSong').textContent=solo?'Добавить трек':'Добавить в зал'
+   $('instructions').firstElementChild.textContent=solo?'WASD · Ходьба   G · Залы':'WASD · Ходьба   V · Голос'
+  }
+  active=true;mode='play';myID=id;self=guest();self.style=style;cameraFloor=0
   hall=0;stages=[];lastZone=-2
   lastPose='';nextSend=0;people=[];mix=null;dj=null;queue=[];returnSpot=null;boothRequestedUntil=0
   $('lobby').hidden=true;$('session').hidden=false
-  $('roomID').textContent=room;history.replaceState(null,'','#room='+room)
-  $('roomLink').value=location.href
+  $('roomID').textContent=room
+  if(!solo)history.replaceState(null,'','#room='+room)
+  $('roomLink').value=solo?'':location.href
   $('messages').replaceChildren();$('showChat').classList.remove('unread')
   $('say').value='';$('network').textContent='Ссылка даёт доступ к комнате. Отправляй её только знакомым.'
   sound.start(now);sound.distance(self.x,self.y,self.z);resetInput()
   lastNearby=''
-  voice=ClubVoice.create({session,id,ac:sound.context(),ground:Quest.ground,position:()=>self.dance?{...self,yaw:self.yaw+orbit}:self,update:voices,duck:sound.speech})
+  voice=solo?null:ClubVoice.create({session,id,ac:sound.context(),ground:Quest.ground,position:()=>self.dance?{...self,yaw:self.yaw+orbit}:self,update:voices,duck:sound.speech})
   voiceVolume()
   canvas.focus()
   library()
+  if(solo){
+   toast(innerWidth<=720?'Иди прямо к входу. Нажми на название зала, чтобы переместиться.':'Иди прямо к входу. G — выбрать зал, E — за пульт.',4900)
+   return
+  }
   toast(isHost?'Комната открыта. Нажми на код вверху, чтобы пригласить друзей.':'Ты в клубе. Нажми E, чтобы сыграть сет.',4700)
  }
  function leave(message){
   const room=$('roomID').textContent
   voice?.stop();voice=null
-  session?.stop();session=null;online=false;mode='home';mix=null;stages=[];hall=0;dj=null;queue=[]
+  session?.stop();session=null;active=false;solo=false;mode='home';mix=null;stages=[];hall=0;dj=null;queue=[]
   mixer.reset();sound.stop();sound.clear();ClubLibrary.clear();mixer.refresh();$('import').reset();$('fileStatus').textContent='';$('addSong').disabled=false;resetInput();panel();consoleOpen(false)
   remotes.clear();$('labels').replaceChildren();$('session').hidden=true;$('lobby').hidden=false
   $('msg').hidden=true
@@ -307,12 +330,12 @@ function PhaseLive({canvas,frame}){
  }
  function receive(m){
   if(m.t==='error'){
-   if(online)leave(m.message)
+   if(active)leave(m.message)
    else{ClubLibrary.clear();session=null;menu(isHost,$('code').value);$('error').textContent=m.message}
   }
   if(m.t==='joined'){enter(m);return}
-  if(!online)return
-  if(m.t==='library'){library();if(m.song)toast('Добавлено в зал · '+m.song.name);return}
+  if(!active)return
+  if(m.t==='library'){library();if(m.song)toast((solo?'Добавлено · ':'Добавлено в зал · ')+m.song.name);return}
   if(m.t==='signal'){
    if(!m.online)toast('Связь с PeerJS прервалась. Ждём восстановления сети.')
    return
@@ -365,8 +388,9 @@ function PhaseLive({canvas,frame}){
  }
  function library(){
   mixer.refresh()
-  $('import').hidden=!isHost||Tracks.length>=ClubLibrary.initial+ClubLibrary.max
-  $('guestHelp').hidden=isHost
+  const canAdd=solo||isHost
+  $('import').hidden=!canAdd||Tracks.length>=ClubLibrary.initial+ClubLibrary.max
+  $('guestHelp').hidden=canAdd
   $('catalog').replaceChildren()
   Tracks.forEach((s,i)=>{
    const el=document.createElement('div'),detail=document.createElement('small')
@@ -379,7 +403,7 @@ function PhaseLive({canvas,frame}){
  $('import').onsubmit=async e=>{
   e.preventDefault()
   const file=$('mp3').files[0],bpm=+$('tempo').value,origin=session
-  if(!file||!isHost||!session)return
+  if(!file||(!isHost&&!solo)||!session)return
   const status=$('fileStatus')
   if(file.size>ClubLibrary.limit||!file.name.toLowerCase().endsWith('.mp3')){
    status.textContent='Выбери MP3 до 12 МБ.';return
@@ -409,8 +433,8 @@ function PhaseLive({canvas,frame}){
   if(text){send({t:'say',text});$('say').value='';$('say').focus()}
  }
  $('quit').onclick=()=>{
-  $('exitHead').textContent=isHost?'Завершить вечеринку?':'Покинуть клуб?'
-  $('exitInfo').textContent=isHost?'Комната закроется для всех гостей.':'По ссылке можно вернуться, пока комната открыта.'
+  $('exitHead').textContent=solo?'Закончить прогулку?':isHost?'Завершить вечеринку?':'Покинуть клуб?'
+  $('exitInfo').textContent=solo?'Настройки пультов и добавленные треки сбросятся.':isHost?'Комната закроется для всех гостей.':'По ссылке можно вернуться, пока комната открыта.'
   panel('confirm')
  }
  $('stay').onclick=()=>panel()
@@ -495,14 +519,14 @@ function PhaseLive({canvas,frame}){
  $('fold').onclick=()=>consoleOpen(false)
  function held(){return !$('mixer').hidden||panels.some(id=>!$(id).hidden)}
  function esc(){
-  if(!online){if(mode==='setup')cancel();return}
+  if(!active){if(mode==='setup')cancel();return}
   if(panels.some(id=>!$(id).hidden))panel()
   else if(!$('mixer').hidden)consoleOpen(false)
   else $('quit').click()
  }
  window.onkeydown=e=>{
   if(e.code==='Escape'&&!e.repeat){esc();return}
-  if(!online||e.metaKey||e.ctrlKey||e.altKey)return
+  if(!active||e.metaKey||e.ctrlKey||e.altKey)return
   if(e.code==='KeyE'&&!$('mixer').hidden&&!panels.some(id=>!$(id).hidden)){
    if(!e.repeat){consoleOpen(false);canvas.focus()}
    return
@@ -510,8 +534,8 @@ function PhaseLive({canvas,frame}){
   if(e.target.matches('input,select,textarea'))return
   if(e.code==='Enter'&&e.target.closest('#mixer button'))return
   if(berlin&&e.code==='KeyG'&&!e.repeat&&$('mixer').hidden&&$('confirm').hidden){$('where').click();return}
-  if(e.code==='KeyV'&&!e.repeat&&$('confirm').hidden){$('voiceBtn').click();return}
-  if(e.code==='Enter'&&!e.repeat&&$('confirm').hidden){e.preventDefault();panel('chatPanel');return}
+  if(!solo&&e.code==='KeyV'&&!e.repeat&&$('confirm').hidden){$('voiceBtn').click();return}
+  if(!solo&&e.code==='Enter'&&!e.repeat&&$('confirm').hidden){e.preventDefault();panel('chatPanel');return}
   if(held())return
   keys[e.code]=1
   if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.code))e.preventDefault()
@@ -524,9 +548,9 @@ function PhaseLive({canvas,frame}){
  }
  window.onkeyup=e=>keys[e.code]=0
  window.onblur=resetInput
- document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)voice?.hide();else if(online){sound.open();sound.check()}})
+ document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)voice?.hide();else if(active){sound.open();sound.check()}})
  canvas.onpointerdown=e=>{
-  if(!online)return
+  if(!active)return
   if(held()){if($('confirm').hidden)esc();return}
   canvas.focus();canvas.setPointerCapture(e.pointerId)
   contacts.set(e.pointerId,[e.clientX,e.clientY,e.pointerType==='touch'&&e.clientX<innerWidth*.46])
@@ -597,13 +621,13 @@ function PhaseLive({canvas,frame}){
  const crowd=berlin?Berlin.guests:[[-4.3,2.1],[-3.4,1.52],[-2.2,2.6],[1.49,3.8],[3.3,3.5],[-3.25,4.23],[.36,5.17],[-1.28,5.78],[2.43,6.27],[3.72,.34],[-1.84,-.32],[.55,.61],[2.16,-1.69],[-3.77,-2.61],[-.64,-2.16],[4.84,5.9],[-6.45,.65],[4.02,-2.13],[6.76,3.17],[-4.1,-.28],[-1.34,3.75],[.61,-4.47],[-5.66,2.74],[1.46,2.07]]
  function scene(t){
   requestAnimationFrame(scene)
-  if(document.hidden||t-lastFrame<(online?16:33))return
+  if(document.hidden||t-lastFrame<(active?16:33))return
   const dt=Math.max(.001,Math.min(.08,(t-lastFrame)/1000))
   lastFrame=t
   const time=now(),s=time*.001
   let beats=null,pulse=null
   let cam,beat=(preview?(time-previewStart)*.001:s)*Tracks[0].bpm/60,power=.62,figures=[]
-  if(online){
+  if(active){
    move(dt,t);if(berlin){updateZone();updateDoors(dt)}mixer.tick(time);sound.check()
    const rhythms=stages.map(stage=>rhythm(stage.mix,time))
    beat=rhythms[hall].beat;power=rhythms[hall].power
@@ -644,13 +668,13 @@ function PhaseLive({canvas,frame}){
     if(cam[2]< -1&&z>=0&&cam[1]< -10||cam[2]>1.4&&z< -1)continue
     if(mode==='setup'&&(Math.hypot(x-3.56,y)<4||z<0))continue
    }
-   if(online&&(Math.hypot(x-cam[0],y-cam[1])<1.32||Math.hypot(x-self.x,y-self.y)<.8||people.some(p=>Math.hypot(x-p.x,y-p.y)<.57)))continue
+   if(active&&(Math.hypot(x-cam[0],y-cam[1])<1.32||Math.hypot(x-self.x,y-self.y)<.8||people.some(p=>Math.hypot(x-p.x,y-p.y)<.57)))continue
    if(mode==='setup'&&y< -3.2)continue
    figures.push({id:-(i+1),x,y,z:berlin?z:Quest.ground(x,y),style:(i*5+2+Math.floor(i/6))%6,npc:true,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw:berlin?heading:sin(i*4.77)*.95-(x*.077),beat:(beats?.[berlin&&x< -11.2&&z>=4?1:0]??beat)*(i%4===0?.5:1)+(i%3)*2})
   }
-  if(!online||(berlin&&!stages[0]?.dj&&cam[2]>0&&cam[0]> -11))
+  if(!active||(berlin&&!stages[0]?.dj&&cam[2]>0&&cam[0]> -11))
    figures.push({...ClubRoom.booth,id:-207,dj:true,npc:true,style:1,beat:beats?.[0]??beat})
-  if(online&&berlin&&!stages[1]?.dj&&cam[2]>3&&cam[0]< -8)
+  if(active&&berlin&&!stages[1]?.dj&&cam[2]>3&&cam[0]< -8)
    figures.push({...ClubRoom.consoles[1].booth,id:-208,dj:true,npc:true,style:3,beat:beats[1]})
   frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)))
  }
