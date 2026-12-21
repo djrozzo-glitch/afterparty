@@ -42,12 +42,12 @@ function clubAudio(report){
  }
  function ready(i){
   if(!cache.has(i)){
-   const t=Tracks[i],entry={}
+   const t=Tracks[i],entry={abort:new AbortController()}
    cache.set(i,entry)
    const source=t.bytes?Promise.resolve(t.pending).then(()=>t.bytes.slice().buffer):
-    fetch(t.file).then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()})
+    fetch(t.file,{signal:entry.abort.signal}).then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()})
    source
-    .then(data=>ac.decodeAudioData(data)).then(buffer=>{
+    .then(data=>cache.get(i)===entry?ac.decodeAudioData(data):null).then(buffer=>{
      if(cache.get(i)!==entry)return
      entry.buffer=buffer
      entry.len=Math.min(buffer.duration-(t.offset||0),t.bars?t.bars*240/t.bpm:Infinity)
@@ -130,7 +130,14 @@ function clubAudio(report){
   })
  }
  return {open,start(clock){when=clock;active=true;lastCheck=0;distance(...where)},
-  set(state,hall=0){mixes[hall]=state;apply(state,hall)},
+  set(state,hall=0){
+   mixes[hall]=state
+   // Only retain decoded audio for the decks currently in use.
+   const used=new Set()
+   mixes.forEach(m=>m.decks.forEach(d=>used.add(d.track)))
+   for(const [key,entry] of cache)if(!used.has(key)){cache.delete(key);entry.abort.abort()}
+   apply(state,hall)
+  },
   focus(hall){focus=hall},distance,check,context:()=>ac,
   speech(on){const next=on?.49:1;if(next!==duck){duck=next;distance(...where)}},
   mute(value){muted=value;if(!value)open();distance(...where)},
@@ -148,5 +155,5 @@ function clubAudio(report){
    return buffer.duration
   },
   clear(){for(const key of cache.keys())if(key>=ClubLibrary.initial)cache.delete(key)},
-  stop(){active=false;mixes.length=0;focus=0;distance(0,-10,0);for(const c of chains)shut(c,ac.currentTime)}}
+  stop(){active=false;mixes.length=0;for(const entry of cache.values())entry.abort.abort();cache.clear();focus=0;distance(0,-10,0);for(const c of chains)shut(c,ac.currentTime)}}
 }

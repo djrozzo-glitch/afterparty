@@ -395,7 +395,7 @@ function PhaseLive({canvas,frame}){
   Tracks.forEach((s,i)=>{
    const el=document.createElement('div'),detail=document.createElement('small')
    detail.textContent=s.pending?'Загрузка…':s.bpm+' BPM'
-   el.append(document.createTextNode(s.name),detail);$('catalog').append(el)
+   el.append(document.createTextNode(s.artist?s.artist+' — '+s.name:s.name),detail);$('catalog').append(el)
   })
  }
  $('library').onclick=()=>panel('songs')

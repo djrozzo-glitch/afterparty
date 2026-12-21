@@ -70,15 +70,15 @@ assert.equal(latest('mix'),undefined)
 control(3,'track',3,1)
 control(3,'sync',1,1)
 let [a,b]=latest('mix').mix.decks
-assert(b.on);assert.equal(b.rate,124/132)
+assert(b.on);assert.equal(b.rate,Tracks[a.track].bpm/Tracks[b.track].bpm)
 at=8639
-assert(Math.abs(Room.position(a,at)*124-Room.position(b,at)*132)<1e-6)
+assert(Math.abs(Room.position(a,at)*Tracks[a.track].bpm-Room.position(b,at)*Tracks[b.track].bpm)<1e-6)
 control(3,'fade',.37);control(3,'high',-32,1);control(3,'gain',NaN)
 assert.equal(latest('mix').mix.fade,.37)
 assert.equal(latest('mix').mix.decks[1].high,-24)
 control(3,'filter',-1.6);assert.equal(latest('mix').mix.decks[0].filter,-1)
 control(3,'loop',30)
-const looped=latest('mix').mix.decks[0],bar=240/124
+const looped=latest('mix').mix.decks[0],bar=240/Tracks[a.track].bpm
 assert(Math.abs(looped.loop.end-looped.loop.start-bar)<1e-6)
 assert(Math.abs(Room.position(looped,looped.at+bar*2000)-looped.pos)<1e-6)
 const pad=value=>hub.recv(3,{t:'mix',side:0,key:'pad',index:2,value})
@@ -104,7 +104,7 @@ booth(10);at+=46000;hub.tick();assert.equal(hub.size(),1)
 assert.equal(latest('state').dj,null)
 console.log('PASS 15 guests, booth position, queue, permissions, transport, filter, loop, pads, handoff, chat, dancer, exit, expiry')
 function remote(){
- const scope={Tracks:structuredClone(Tracks.slice(0,4)),atob,btoa,Uint8Array}
+ const scope={Tracks:structuredClone(Tracks.slice(0,Library.initial)),atob,btoa,Uint8Array}
  vm.runInNewContext(fs.readFileSync(root+'library.js','utf8')+';this.library=ClubLibrary',scope)
  return scope
 }
@@ -118,19 +118,19 @@ function receiver(){
 function verify(client){
  while(pipe.length)client.consume(pipe.shift())
  assert.equal(Tracks.length,client.to.Tracks.length)
- for(let i=4;i<Tracks.length;i++){
+ for(let i=Library.initial;i<Tracks.length;i++){
   const song=client.to.Tracks[i];assert(!song.pending);assert.equal(song.bpm,Tracks[i].bpm)
   assert.deepEqual(song.bytes,Tracks[i].bytes)
  }
 }
 const first=receiver()
 for(const i of [0,1,2]){
- Library.add('Tune '+i,120+i,new Uint8Array(fs.readFileSync(root+Tracks[i].file)))
+ Library.add('Tune '+i,120+i,new Uint8Array(fs.readFileSync(root+Tracks.filter(t=>t.bars)[i].file)))
  first.push.more()
 }
 verify(first);verify(receiver())
 assert.throws(()=>Library.add('Too many',122,new Uint8Array(100)))
-Library.clear();assert.equal(Tracks.length,4)
+Library.clear();assert.equal(Tracks.length,Library.initial)
 console.log('PASS all MP3 chunks byte-for-byte, late join, library size and cleanup')
 
 const Voice=require('./voice.js'),Rig=require('./rig.js')

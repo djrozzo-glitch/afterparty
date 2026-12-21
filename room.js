@@ -226,7 +226,7 @@ const ClubRoom=(()=>{
   let peer,conn,hub,id,delta=0,best=Infinity,done=false,ready=false,interval,deadline,retry,last=now()
   const transfers=new Set()
   const download=ClubLibrary.receiver(send,song=>tell('library',{song}))
-  const key=(Quest.hallAt?'berlin-live-v3-':'phase-live-v1-')+room
+  const key=(Quest.hallAt?'berlin-live-v4-':'phase-live-v2-')+room
   const tell=(type,data={})=>{if(!done)event({t:type,...data})}
   function stop(){
    if(done)return
