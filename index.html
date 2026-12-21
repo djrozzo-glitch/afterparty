@@ -8,7 +8,7 @@
 <title>Afterparty · Berghain · Berlin</title>
 <link rel="stylesheet" href="live.css?v=17">
 <link rel="stylesheet" href="mixer.css?v=17">
-<link rel="stylesheet" href="berlin.css?v=17"><link rel="stylesheet" href="techno.css?v=17">
+<link rel="stylesheet" href="berlin.css?v=17"><link rel="stylesheet" href="techno.css?v=18">
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -51,11 +51,6 @@
   <small id="policy"></small><div id="error" role="alert"></div>
  </form>
 </section>
-<dialog id="entry" aria-labelledby="svenName" aria-describedby="svenLine">
- <div class="doorHead"><strong id="svenName">Sven</strong><span>Front door</span><button id="skipDoor" aria-label="Skip conversation">Skip ↗</button></div>
- <p id="svenLine" aria-live="polite"></p>
- <div id="answers"></div>
-</dialog>
 <section hidden id="session">
  <button id="where" title="Switch floors (G)" aria-label="Club map"><svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><span id="zone">Hof</span><kbd>G</kbd></button>
  <div id="floors" class="pane" hidden>
@@ -106,7 +101,6 @@
  <div id="hudbottom">
   <div id="now"><i class="bars"></i><div><b id="track"></b><span id="artist"></span></div></div>
   <div id="actions"><button id="move"><svg><use href="#dance"/></svg><span>Dance</span><kbd>Space</kbd></button>
-   <button id="talk" hidden><svg viewBox="0 0 24 24"><path d="M3 4h18v13H9l-6 4zM7 9h10M7 12h6"/></svg>Talk to Sven<kbd>F</kbd></button>
    <button id="slide" hidden><svg viewBox="0 0 24 24"><path d="M3 21V3h18v18M6 3v18h12V3M14 11v3"/></svg><span>Open</span><kbd>F</kbd></button>
    <button id="booth"><svg><use href="#disc"/></svg><span>DJ booth</span><kbd>E</kbd></button>
   </div>
@@ -131,10 +125,10 @@
 </section>
 <div id="load" role="status"><b>BERGHAIN</b> Opening the club…</div>
 <template id="clientFiles">
-<script src="berlin.js?v=17"></script><script src="berlin-light.js?v=17"></script><script src="haven.js"></script>
+<script src="berlin.js?v=18"></script><script src="berlin-light.js?v=17"></script><script src="haven.js"></script>
 <script src="tracks.js?v=17"></script><script src="library.js?v=17"></script><script src="room.js?v=17"></script>
-<script src="sound.js?v=17"></script><script src="rig.js?v=17"></script><script src="sven.js?v=17"></script><script src="people.js?v=17"></script><script src="mixer.js?v=17"></script><script src="live.js?v=17"></script>
-<script src="phase.js?v=17"></script>
+<script src="sound.js?v=17"></script><script src="rig.js?v=18"></script><script src="sven.js?v=17"></script><script src="people.js?v=18"></script><script src="mixer.js?v=17"></script><script src="live.js?v=18"></script>
+<script src="phase.js?v=18"></script>
 </template>
 <script>
  // Retry a failed file once without running the client on a partial set of dependencies.

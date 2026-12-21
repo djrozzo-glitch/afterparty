@@ -24,7 +24,11 @@ const ClubRig=(()=>{
   const breath=sin(time*2.7+h.id),walkT=h.stride||0
   const sw=sin(walkT),cw=cos(walkT)
   const travel=.081*side+.036*hands+.048*groove+.068*wave+.046*shuffle
-  const swing=travel*u+walk*.025*cw+rest*.009*breath
+  // Stagger the staff's reach, wipe and return instead of cycling a dance.
+  const cycle=time*(1.15+.09*h.style)+h.id*2.39
+  const serve=h.staff ? .5+.5*sin(cycle) : 0
+  const wipe=h.staff ? serve*sin(3*cycle) : 0
+  const swing=.045*wipe+travel*u+walk*.025*cw+rest*.009*breath
   const z=.931-.04*walk+.031*walk*cw*cw-dance*(.028+.046*down)-.036*shuffle-.025*dj+rest*.003*breath
   const hip=[swing,-dance*.033-down*.018*groove,z]
   const pelvis=angles(-.017+.072*v*wave,-.047*u*dance,(.104*dance+.101*wave)*v+.126*walk*sw)
@@ -41,14 +45,14 @@ const ClubRig=(()=>{
    out[q++]=pos[0];out[q++]=pos[1];out[q++]=pos[2];out[q]=1
   }
   joint(0,pelvis,hip,[0,0,.94])
-  const lean=-.016-.096*walk-.37*dj-.12*groove-.067*side-.105*shuffle+.117*wave*sin(t+.7)-.039*down*dance+.021*rest*breath
+  const lean=-.105*serve-.016-.096*walk-.37*dj-.12*groove-.067*side-.105*shuffle+.117*wave*sin(t+.7)-.039*down*dance+.021*rest*breath
   const rock=.117*side*v+.08*groove*u+.122*wave*sin(t-.7)+.043*hands*u-.045*walk*cw+.037*dj*sin(t*.5)
-  const twist=-.19*groove*v-.13*hands*v-.22*side*v-.17*shuffle*v+.213*wave*u-.154*walk*sw+.107*dj*sin(t*.5)
+  const twist=.15*wipe-.19*groove*v-.13*hands*v-.22*side*v-.17*shuffle*v+.213*wave*u-.154*walk*sw+.107*dj*sin(t*.5)
   const torso=angles(lean,rock,twist)
   const spine=plus(hip,rotate(pelvis,[0,0,.2]))
   const top=(x,z)=>plus(spine,rotate(torso,[x,0,z-1.14]))
   joint(1,torso,spine,[0,0,1.14])
-  const head=angles(.41*lean-.11*down*dance-.222*dj+.041*breath,.53*rock-.056*v*dance,.46*twist+.145*sin(.5*t+phase)*dance+.105*rest*sin(time*.95+h.id))
+  const head=angles(-.15*serve+.41*lean-.11*down*dance-.222*dj+.041*breath,.53*rock-.056*v*dance,.46*twist+.145*sin(.5*t+phase)*dance+.105*rest*sin(time*.95+h.id))
   joint(2,head,plus(top(0,1.495),rotate(torso,[0,.01,0])),[0,.01,1.495])
   for(const s of [-1,1]){
    const j=s<0?3:9,x=.2*s
@@ -56,14 +60,15 @@ const ClubRig=(()=>{
    const alt=sin(t+s*1.56)
    const raise=(hands*(.91+.09*s*u)+groove*max(0,s*phase)*.93*max(0,sin(.25*t))**2)
    const fan=wave*(.51+.49*sin(t+s*.88))
-   const upper=(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
+   const serving=h.staff ? (s===(h.id%2?1:-1)?serve:1-serve)*.63+.37 : 0
+   const upper=1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
    const spread=.145+.042*rest+.031*walk+.11*dj+.26*dance+.162*side*s*u+.32*groove*bounce+1.86*raise+1.89*fan
-   const turn=s*(.17*dance+.125*walk+.01*dj-.41*raise-.26*fan)
+   const turn=.29*wipe+s*(.17*dance+.125*walk+.01*dj-.41*raise-.26*fan)
    const R=combine(torso,angles(upper,-s*spread,turn))
    const shoulder=top(x,1.415)
    joint(j,R,shoulder,[x,0,1.415])
    const elbow=plus(shoulder,rotate(R,[0,0,-.297]))
-   const flex=.24*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
+   const flex=(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
    const reach=1.16*raise+.46*fan+wave*.51*sin(t+s*.88-.7)
    const lower=combine(R,angles(flex,-s*reach,s*(.42*groove+.36*side+.06*dj+.11*rest+.18*shuffle)))
    joint(j+1,lower,elbow,[x,0,1.118])

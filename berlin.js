@@ -242,6 +242,8 @@ const Berlin=(()=>{
   const far=Math.min(1,Math.hypot(x,9-y)/22)
   return [18600-10200*far,.69-.21*far]
  }
+ // name, foot position, wardrobe. Shared with the Blender build.
+ const barStaff=[["Säule",10.18,-8,-5,1],["Säule",10.18,-4.24,-5,4],["Eisbar",14.82,-2.14,0,3],["Eisbar",14.82,3.38,0,0],["Panorama Bar",-12.56,-6.48,4,5],["Panorama Bar",-12.56,-2.58,4,2],["Klobar",-3.94,-11.33,0,4],["Garten",30,0.09,-5,3]]
  const guests=[]
  const add=(x,y,z,yaw,still=false)=>{
   if(ground(x,y,z)===z)guests.push([x,y,z,yaw,still])
@@ -278,7 +280,7 @@ const Berlin=(()=>{
  const lobby=(time,aspect)=>aspect<1?[-2,-46.8,-2.83,.06,.12]:
   [-10+.49*Math.cos(time*.073),-50.15,-2.81,.12+.008*Math.sin(time*.098),.185]
  Object.assign(ground,{spawn,wall,hallAt,wc})
- return {door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,guests,props,lobby}
+ return {door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barStaff,guests,props,lobby}
 })()
 const Quest=Berlin
 if(typeof module!=='undefined')module.exports=Berlin

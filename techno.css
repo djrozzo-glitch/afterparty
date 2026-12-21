@@ -15,8 +15,8 @@
 #hero p{font-size:clamp(14px,1.2vw,18px);color:#e0e1da}
 #hero .spark{border-radius:0;width:38px;height:12px;box-shadow:none;background:repeating-linear-gradient(110deg,var(--signal) 0 4px,transparent 4px 7px)}
 #lobby .choices button,#hero .together button,#enter,#choices button{font-size:13px;border-radius:0}
-#lobby .hot,#session button.hot,#session #talk,#go{background:var(--signal);color:#090b06;border-color:transparent;text-shadow:none}
-#lobby .hot:hover,#session button.hot:hover,#session #talk:hover,#go:hover{background:#f6ffcc;color:black}
+#lobby .hot,#session button.hot,#go{background:var(--signal);color:#090b06;border-color:transparent;text-shadow:none}
+#lobby .hot:hover,#session button.hot:hover,#go:hover{background:#f6ffcc;color:black}
 #lobby #roam{clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%);font-size:15px}
 #hero .together button{background:#090a09bf;border:1px solid #ffffff50}
 #hero .together button:hover{background:#242822;border-color:var(--signal)}
@@ -36,31 +36,15 @@
 #mixer{--green:var(--signal);--amber:#e3ff94;--silver:#d5d9d3}
 #mixer .boothBar{background:#0b0c0b;border-top:2px solid var(--signal)}
 #mixer .air:before{background:currentColor;box-shadow:none;border-radius:0}
-#session #talk kbd{border-color:currentColor;color:inherit}
-#entry{position:fixed;inset:auto max(4vw,16px) max(6vh,18px) auto;margin:0;width:min(430px,43vw);max-height:88dvh;overflow:auto;background:#080a08f7;color:var(--paper);border:1px solid #ffffff40;border-top:4px solid var(--signal);padding:clamp(16px,2vw,28px);box-shadow:0 15px 70px #0007}
-#entry::backdrop{background:linear-gradient(90deg,#0001,#0007)}
-.doorHead{display:flex;align-items:center;gap:12px;color:var(--signal);text-transform:uppercase;font:700 12px var(--type);letter-spacing:.09em}
-#svenName{font:900 28px Arial,sans-serif;letter-spacing:-.055em}
-#skipDoor{margin-left:auto;color:#dfdfdd;background:none;border:0;height:36px;font-size:12px;padding:0 2px}
-#svenLine{margin:18px 0 24px;font-size:clamp(18px,1.7vw,25px);line-height:1.22;font-weight:600;letter-spacing:-.03em}
-#answers button{display:flex;justify-content:flex-start;width:100%;border:0;border-top:1px solid #fff4;border-radius:0;min-height:47px;height:auto;padding:12px 6px;background:none;text-align:left;font-size:15px}
-#answers button:before{content:attr(data-number);font:12px var(--type);color:var(--signal);margin-right:6px}
-#answers button:hover,#answers button:focus-visible,#skipDoor:hover{color:var(--signal);background:#d3ff3910}
 @media(max-width:980px){#floorline:after{display:none}#actions button{padding-inline:10px;gap:6px}}
 @media(max-width:760px){
  #lobby header{gap:6px}#lobby header a,#floorline,#listen,#floorline>span{font-size:10px}
  #lobby header a{padding:0 3px}#floorline i{margin-inline:2px}
  #hero .together button,#actions button{font-size:11px;letter-spacing:0}
  #hero p{font-size:14px}#hero h1{font-size:min(18vw,14vh)}
- #now b{max-width:84vw}#actions:has(#talk:not([hidden])) #move{display:none}
- #entry{inset:auto 10px max(10px,env(safe-area-inset-bottom)) 10px;width:auto;max-height:61dvh}
- #svenLine{margin:10px 0 14px;font-size:18px}
- #answers button{font-size:14px;padding-block:9px;min-height:43px}
+ #now b{max-width:84vw}
 }
 @media(max-height:500px){
- #entry{inset:auto 10px 10px auto;width:min(48vw,420px);max-height:92dvh;padding:12px}
- #hero h1{font-size:13vh}#svenLine{font-size:16px;margin:6px 0 10px}
- #answers button{min-height:36px;font-size:13px;padding:8px 3px}
+ #hero h1{font-size:13vh}
 }
 @media(prefers-reduced-motion:reduce){.bars i{animation:none!important;height:55%}button,a{transition:none}}
-#entry[open] ~ #session{visibility:hidden}

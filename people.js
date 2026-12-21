@@ -1,3 +1,22 @@
+// Conservative actor bounds in the same camera basis as project(). Keep the
+// reflection if it is in view even when the actor itself is above the image.
+function actorFrustum([x,y,z,yaw,pitch],aspect,reflect){
+ const a=Math.sin(yaw),b=Math.cos(yaw),c=Math.cos(pitch),s=Math.sin(pitch)
+ const sx=1.13*Math.max(1,Math.min(1.52,.685/aspect)),sy=sx*aspect
+ const radius=1.65,mx=radius*Math.hypot(sx,1),my=radius*Math.hypot(sy,1)
+ function inside(right,forward,dz){
+  const depth=forward*c+dz*s
+  return depth>=-radius&&right<=depth+mx&&Math.abs(dz*c-forward*s)*sy<=depth+my
+ }
+ return h=>{
+  const dx=h.x-x,dy=h.y-y,r=Math.abs(dx*b-dy*a)*sx,f=dx*a+dy*b
+  const body=inside(r,f,h.z+1-z)
+  const mirror=reflect&&h.z+1+radius>0&&inside(r,f,-h.z-1-z)
+  return (body?2:0)|(mirror?1:0)
+ }
+}
+if(typeof module!=='undefined')module.exports=actorFrustum
+
 // The same joint palette drives the detailed and distant meshes as well as reflections.
 function clubPeople(g,program,bytes){
  const project=`
@@ -110,15 +129,20 @@ function clubPeople(g,program,bytes){
  const poseLoc=loc(p,'bones[0]'),footLoc=loc(shadow,'foot[0]'),passLoc=loc(p,'pass'),tintLoc=loc(p,'tint'),timeLoc=loc(p,'clock'),beatLoc=loc(p,'pulse')
  const {sin,cos,hypot}=Math
  let camera,time,beat
- const actors=new Map(),feet=new Float32Array(112*3),visible=[]
- function prepare(list,view,t,b){
+ const actors=new Map(),visible=[],seen=new Set()
+ const batch=112,feet=new Float32Array(batch*3)
+ function prepare(list,view,t,b,aspect){
   const dt=Math.max(.001,Math.min(.1,t-(time??t)))
   camera=view;time=t;beat=b;visible.length=0
-  const [x,y,z,yaw]=view
+  const [x,y,z]=view
+  const berlin=typeof Berlin!=='undefined'
+  const inView=actorFrustum(view,aspect,!berlin||(z>.1&&x> -11&&y> -10))
+  seen.clear()
   for(const h of list){
+   seen.add(h.id)
    const dx=h.x-x,dy=h.y-y,d=hypot(dx,dy)
-   if(visible.length>=112)break
-   if((d<.43&&Math.abs(h.z-z)<2.7)||!Number.isFinite(h.z)||dx*sin(yaw)+dy*cos(yaw)<-1.25)continue
+   const passes=inView(h)
+   if((d<.43&&Math.abs(h.z-z)<2.7)||!Number.isFinite(h.z)||!passes)continue
    let a=actors.get(h.id)
    if(!a){
     a={bones:new Float32Array(15*16),weights:ClubRig.weights(h)}
@@ -131,10 +155,10 @@ function clubPeople(g,program,bytes){
    ClubRig.pose(h,time,a.weights,a.bones)
    a.style=h.style*2;a.detail=d<(h.npc?4.6:7)
    a.tint=h.npc?(.052+(typeof Berlin!=='undefined'?.19:.843)*(.5+.5*sin(h.id*16.76))):1
-   feet.set([h.x,h.y,h.z],3*visible.length)
+   a.passes=passes;a.person=h
    visible.push(a)
   }
-  for(const id of actors.keys())if(!list.some(h=>h.id===id))actors.delete(id)
+  for(const id of actors.keys())if(!seen.has(id))actors.delete(id)
  }
  function perspective(loc,w,h){
   const [x,y,z,yaw,pitch]=camera,a=sin(yaw),b=cos(yaw),d=cos(pitch),e=sin(pitch)
@@ -144,14 +168,27 @@ function clubPeople(g,program,bytes){
  function draw(pass,w,h){
   if(!visible.length)return
   if(pass===2){
-   g.useProgram(shadow);perspective(shadowCam,w,h);g.uniform3fv(footLoc,feet)
+   g.useProgram(shadow);perspective(shadowCam,w,h)
    g.enable(g.BLEND);g.depthMask(false);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA)
-   g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,visible.length)
+   // The uniform array limits one draw call, never the number of people.
+   let count=0
+   function flush(){
+    g.uniform3fv(footLoc,feet,0,count*3)
+    g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,count)
+    count=0
+   }
+   for(const a of visible)if(a.passes&2){
+    const p=a.person
+    feet[count*3]=p.x;feet[count*3+1]=p.y;feet[count*3+2]=p.z
+    if(++count===batch)flush()
+   }
+   if(count)flush()
    g.depthMask(true);g.disable(g.BLEND)
   }
   g.useProgram(p);perspective(cam,w,h)
   g.uniform1f(timeLoc,time);g.uniform1f(beatLoc,beat);g.uniform1i(passLoc,pass)
   for(const a of visible){
+   if(!(a.passes&pass))continue
    const mesh=meshes[a.style+((pass===2&&a.detail)?0:1)]
    g.bindVertexArray(mesh.vao);g.uniformMatrix4fv(poseLoc,false,a.bones);g.uniform1f(tintLoc,a.tint)
    g.drawElements(g.TRIANGLES,mesh.count,g.UNSIGNED_SHORT,0)

@@ -349,7 +349,7 @@ async function unpack(name,unit=42){
 }
 const night=typeof PhaseLive!=='undefined'
 const [bytes,gear,props,cast,skin,portrait,atlas,surface,detail]=await Promise.all([
- retryFile(berlin?'berlin.bin?v=13':'club.bin?v=10',unpack),
+ retryFile(berlin?'berlin.bin?v=18':'club.bin?v=10',unpack),
  berlin?new Uint8Array(0):retryFile('gear.bin?v=4',unpack),
  retryFile('props.bin',unpack),
  night?retryFile('cast.bin?v=7',path=>unpack(path,1)):null,
@@ -487,7 +487,7 @@ if(night){
  if(berlin)guard=clubDoor(g,program,skin,portrait)
  function frame(cam,figures,t,beat){
   ;[x,y,z,yaw,pitch]=cam
-  actors.prepare(figures,cam,t,beat);guard?.prepare(cam,t)
+  actors.prepare(figures,cam,t,beat,c.width/c.height);guard?.prepare(cam,t)
   g.useProgram(main);g.uniform3f(U('show'),t,beat,0)
   if(berlin)g.uniform1fv(U('slide[0]'),Berlin.wc.travel)
   render()

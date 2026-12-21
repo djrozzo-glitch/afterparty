@@ -776,9 +776,19 @@ for y in [-14,-8,-2]:
   cyl(x,y,z-.128,.079,.13,lamp,8)
  light('Bulbs',(30,y,-1.51),(1,.57,.28),124,3)
 for i in range(13):
- B(27.4+i*.44,-.06,-3.76,.38,1.19,2.48,wood)
-B(30.04,-.715,-3.44,5.83,.08,.048,sodium)
-sign('GARTEN',30.02,-.82,-2.93,2.84,0,lamp,.31)
+ x=27.4+i*.44
+ B(x,-.06,-3.76,.38,1.19,2.48,wood) if i<3 or i>9 else B(x,-.45,-4.47,.38,.4,1.06,wood)
+# Open service hatch in the garden kiosk.
+B(30.04,-.46,-3.89,3.1,.56,.11,iron)
+B(30.04,.59,-3.76,3.12,.12,2.48,dark)
+B(30.04,-.06,-2.7,3.12,1.19,.36,wood)
+B(30.04,-.53,-2.9,3.05,.05,.035,lamp)
+for x in [28.85,29.03,30.77,30.94]:
+ cyl(x,-.48,-3.727,.05,.21,amber,9)
+ cyl(x,-.48,-3.582,.022,.09,amber,8)
+light('Garten service',(30,-.46,-3.01),(1,.56,.22),45,.5,kind='POINT')
+B(30.04,-.715,-4.04,5.83,.08,.048,sodium)
+sign('GARTEN',30.02,-.82,-2.703,2.84,0,lamp,.31)
 
 # Public WC wings. The same records drive host validation, collisions and Blender.
 import json
@@ -891,8 +901,8 @@ def restroom(i,r):
   light('Washlight',P(a,1.17,1.96),(1,.79,.48),36,1.5,P(a,.32,.92))
  if i==0:
   basin(e+1.29,2.4)
-  tile(3.564,1.39,.54,1.48,2.34,1.08,dark)
-  tile(3.564,1.39,1.124,1.57,2.42,.09,chrome)
+  tile(3.564,2.19,.54,1.48,.74,1.08,dark)
+  tile(3.564,2.19,1.124,1.57,.82,.09,chrome)
   tile(3.564,2.574,.78,1.41,.016,.028,neon)
   tile(3.564,.32,1.86,1.52,.117,1.63,rubber)
   for j in range(2):
@@ -1095,6 +1105,18 @@ if (root/'Phase-Cast.blend').exists():
  dupe=r.copy();people.objects.link(dupe)
  actor=m.copy();people.objects.link(actor);actor.parent=dupe;actor.modifiers[0].object=dupe
  dupe.location=(-18.2,8.96,4);dupe.rotation_euler.z=pi
+ # Reuse the forward-reaching booth rig, with independent animation phases.
+ staff=json.loads(next(l.split('const barStaff=',1)[1] for l in (root/'berlin.js').read_text().splitlines() if 'const barStaff=[' in l))
+ for i,(bar,x,y,z,look) in enumerate(staff):
+  dupe=rigs[0].copy();people.objects.link(dupe)
+  dupe.name='Service • '+bar+' '+str(i+1)
+  actor=rigs[look].children[0].copy();people.objects.link(actor)
+  actor.parent=dupe;actor.modifiers[0].object=dupe
+  dupe.location=(x,y,z);dupe.rotation_euler.z=pi if bar in ('Klobar','Garten') else pi/2
+  ad=dupe.animation_data
+  if ad and ad.action:
+   motion=ad.action;ad.action=None
+   strip=ad.nla_tracks.new().strips.new('Service',-((i*17)%120),motion);strip.repeat=3
 if (root/'Sven-web.glb').exists():
  before=set(s.objects)
  b.ops.import_scene.gltf(filepath=str(root/'Sven-web.glb'))

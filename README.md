@@ -8,7 +8,7 @@ This unofficial 3D reconstruction combines visitors’ recollections from differ
 
 Choose **Free roam** to start in the queue without a nickname or room. The site downloads the game and music. Solo play stays local and does not request microphone access. Imported MP3s and deck settings reset when you leave.
 
-Walk straight ahead to the entrance. Press **F** near Sven or tap **Talk to Sven**. Ask who’s playing, get directions or ask about DJing. Pick a reply with **1–3**, or leave with **Skip** or **Esc**. The conversation is fictional, optional and private to your screen. You can also walk straight past him.
+Walk straight past Sven at the entrance. Bartenders work behind the counters at Säule, Eisbar, Panorama Bar, Klobar and Garten.
 
 ### Find your way
 
@@ -44,7 +44,7 @@ Up to 15 people can join, including the host. Background dancers do not count. T
 | WASD / Shift | Walk / run |
 | Drag | Look around or orbit while dancing |
 | Space / 1–5 | Cycle through dances or choose one. Walk to stop. |
-| F | Talk to Sven or operate a stall door in Berlin |
+| F | Operate a stall door in Berlin |
 | G | Open the Berlin map |
 | E | Take the decks, show or hide your controller, join or leave a queue |
 | V / Enter | Voice panel / room chat |
@@ -94,7 +94,7 @@ Run `python3 -m http.server 8247 --bind 127.0.0.1` from the project root and ope
 - `berlin.js` defines walking surfaces, doors and zones. `berlin-light.js` handles venue lighting. Berlin uses `berlin.bin` and PHASE uses `club.bin`.
 - Run `blender -b --factory-startup --python-exit-code 1 --python berlin.py` with `berlin.js` and `ink.png` nearby. Find `Berghain.blend` and `berlin.bin` in `build`. Back up the browser copy before replacing it. Optional Blender sources are `Phase-Cast.blend` and `Sven-web.glb`.
 - Run `blender -b --factory-startup --python-exit-code 1 --python prepare-sven.py -- /path/to/bouncer.glb`. This creates `build/Sven-web.glb` and the browser assets `sven.bin` and `sven.webp`. Serve the latter two from the root. The original GLB is separate.
-- `live.js` controls play, dialogue and multiplayer UI. `techno.css` styles all three modes. `people.js`, `rig.js` and `cast.bin` handle character rendering and movement.
+- `live.js` controls play and multiplayer UI. `techno.css` styles all three modes. `people.js`, `rig.js` and `cast.bin` handle character rendering and movement.
 - `room.js` manages sessions, queues, automation and clocks. The bundled PeerJS client uses the [MIT license](peer-LICENSE.txt).
 - `mixer.js` and `mixer.css` implement the controller, `sound.js` handles playback and `library.js` transfers MP3 chunks. Add permanent files under `music/` with entries in `tracks.js`. Set duration and first beat offset in seconds. Keep at least two tracks per featured artist.
 - `quest.html` and `style.css` define the quest UI. `quest.js` handles items, collisions, timing and navigation. `phase.js` handles the camera, WebGL, sound and inventory.
