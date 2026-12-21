@@ -50,7 +50,7 @@ function clubAudio(report){
     .then(data=>cache.get(i)===entry?ac.decodeAudioData(data):null).then(buffer=>{
      if(cache.get(i)!==entry)return
      entry.buffer=buffer
-     entry.len=Math.min(buffer.duration-(t.offset||0),t.bars?t.bars*240/t.bpm:Infinity)
+     entry.len=buffer.duration-(t.offset||0)
      if(entry.len<=0)throw Error()
      const samples=buffer.getChannelData(0),step=entry.len*buffer.sampleRate/128
      entry.peaks=Array.from({length:128},(_,j)=>{
@@ -73,7 +73,7 @@ function clubAudio(report){
   if(!active||!ac||!mix)return
   mix.decks.forEach((d,i)=>{
    const c=chains[i+hall*2],t=ac.currentTime,dt=Math.max(0,(d.at-when())/1000),at=t+dt
-   const entry=ready(d.track)
+   const entry=d.lazy?null:ready(d.track)
    c.gain.gain.setTargetAtTime(d.gain*Math.cos((i===0?mix.fade:1-mix.fade)*Math.PI/2),t,.022)
    for(const [j,key] of ['bass','mid','high'].entries())c.eq[j].gain.setTargetAtTime(d[key],t,.022)
    const fx=d.filter||0

@@ -28,20 +28,100 @@ const ClubRoom=(()=>{
   const p=d.pos+(d.on?Math.max(0,t-d.at)*.001*d.rate:0)
   return d.loop&&p>=d.loop.end?d.loop.start+(p-d.loop.start)%(d.loop.end-d.loop.start):p
  }
+ const deck=(track,on,at)=>({track,on,at,pos:0,rate:1,gain:.85,bass:0,mid:0,high:0,filter:0,loop:null,pads:[null,null,null,null]})
+ // Each listener advances the same bar grid using the host clock. No per-frame packets.
+ function automate(stage,hall,tracks,time,resume=false){
+  const artist=hall?'rozzo':'Sigma Lib',bpm=hall?126:140
+  const list=tracks.flatMap((t,i)=>t.artist===artist&&t.duration?[i]:[])
+  if(list.length<2)return
+  const {mix}=stage
+  const level=mix.decks.map((d,i)=>d.on?d.gain*Math.sin((i?mix.fade:1-mix.fade)*Math.PI/2):0)
+  const side=level[1]>level[0]?1:0
+  const auto=stage.auto={list,bpm,side}
+  if(resume&&level[side]>.001){
+   // Fade out the quieter deck before reusing it, including after a manual blend.
+   auto.release={time,fade:mix.fade,deck:{...mix.decks[side]}}
+  }else{
+   mix.decks[0]=deck(list[0],true,time)
+   mix.decks[0].rate=bpm/tracks[list[0]].bpm
+   plan(stage,tracks,time)
+  }
+ }
+ function plan({auto,mix},tracks,time){
+  const {list,bpm,side}=auto,d=mix.decks[side],song=tracks[d.track]
+  const bar=240000/bpm,idx=list.indexOf(d.track)
+  const bars=idx<0?0:Math.floor((song.duration-(song.offset||0))*song.bpm/240)
+  const next=list[(idx+1)%list.length]
+  const incoming=deck(next,false,time)
+  incoming.rate=bpm/tracks[next].bpm
+  mix.decks[1-side]=incoming
+  mix.fade=side
+  // Leave the outro tail outside the blend. Align both decks to a whole bar.
+  const cursor=position(d,time)*song.bpm/240
+  const remaining=bars-Math.ceil(cursor)
+  const length=idx<0?8:remaining>=20?16:Math.max(2,Math.min(8,remaining-2))
+  const start=remaining>=20?Math.floor((bars-length-1)/4)*4:Math.ceil(cursor)+1
+  auto.start=time+(Math.max(start,Math.ceil(cursor))-cursor)*bar
+  auto.end=auto.start+length*bar
+  if(auto.start-time>25000)incoming.lazy=true
+ }
+ function advance(stage,tracks,time){
+  const {auto,mix}=stage
+  if(!auto||stage.dj)return false
+  let changed=false
+  if(auto.release){
+   const {time:at,fade,deck:old}=auto.release,d=mix.decks[auto.side]
+   const f=clamp((time-at)/2000,0,1)
+   mix.fade=fade+(auto.side-fade)*f
+   for(const k of ['bass','mid','high','filter','gain'])d[k]=old[k]*(1-f)+(k==='gain' ? .85 : 0)*f
+   if(f<1)return true
+   const t=tracks[d.track],rate=auto.bpm/t.bpm
+   if(d.loop||d.rate!==rate||position(d,at+2000)>=t.duration-(t.offset||0)){
+    d.pos=position(d,at+2000)
+    if(t.duration)d.pos%=t.duration-(t.offset||0)
+    d.at=at+2000;d.rate=rate;d.loop=null
+   }
+   delete auto.release
+   plan(stage,tracks,at+2000)
+   changed=true
+  }
+  // Catch up after a suspended tab, always anchoring to the scheduled transition.
+  for(;;){
+   const {side,start,end}=auto
+   const out=mix.decks[side],incoming=mix.decks[1-side]
+   if(incoming.lazy&&time>=start-25000){delete incoming.lazy;changed=true}
+   if(time<start)return changed
+   incoming.on=true;incoming.at=start
+   if(time<end){
+    const x=(time-start)/(end-start)
+    mix.fade=side?1-x:x
+    // Exchange bass around the middle so the kicks don't stack.
+    incoming.bass=-18*clamp(1.5-3*x,0,1)
+    out.bass=-18*clamp(3*x-1.5,0,1)
+    return true
+   }
+   incoming.bass=0
+   auto.side=1-side
+   plan(stage,tracks,end)
+   changed=true
+  }
+ }
  function authority(tracks,ground,clock=now){
   const people=new Map(), links=new Map()
   let changed=true,serial=0
-  const born=clock(),deck=(track,on)=>({track,on,at:born,pos:0,rate:1,gain:.85,bass:0,mid:0,high:0,filter:0,loop:null,pads:[null,null,null,null]})
+  const born=clock()
   const dual=!!ground.hallAt
   const wc=ground.wc,doors=wc?.cubicles.map(c=>c.initial)
   const lastSlide=doors?.map(()=>-Infinity)
   const stages=Array.from({length:dual?2:1},(_,i)=>({
-   dj:null,queue:[],mix:{decks:[deck((2*i)%tracks.length,true),deck((2*i+1)%tracks.length,false)],fade:0}
+   dj:null,queue:[],mix:{decks:[deck((2*i)%tracks.length,true,born),deck((2*i+1)%tracks.length,false,born)],fade:0}
   }))
+  if(dual)stages.forEach((s,i)=>automate(s,i,tracks,born))
   const role=id=>stages.findIndex(s=>s.dj===id||s.queue.includes(id))
   const roster=()=>[...people.values()]
   function all(msg){for(const link of links.values())link.send(msg)}
   function snapshot(){
+   for(const stage of stages)advance(stage,tracks,clock())
    // Addresses come from the established data channels, never from a guest's profile.
    const addresses=Object.fromEntries([...links].map(([id,l])=>[id,l.address]))
    const state=dual?{stages,doors:doors?.slice()}:stages[0]
@@ -60,7 +140,10 @@ const ClubRoom=(()=>{
    if(hall===-1)return
    const s=stages[hall]
    s.queue=s.queue.filter(q=>q!==id)
-   if(s.dj===id)promote(hall)
+   if(s.dj===id){
+    promote(hall)
+    if(dual&&!s.dj)automate(s,hall,tracks,clock(),true)
+   }
   }
   function leave(id){
    if(!links.delete(id))return
@@ -125,7 +208,11 @@ const ClubRoom=(()=>{
     const hall=dual?ground.hallAt(p):0
     if((m.hall!==undefined&&m.hall!==hall)||role(id)!==-1)return
     const s=stages[hall],desk=consoles[hall]
-    if(!s.dj){s.dj=id;Object.assign(p,desk.booth)}
+    if(!s.dj){
+     advance(s,tracks,t);delete s.auto
+     for(const d of s.mix.decks)delete d.lazy
+     s.dj=id;Object.assign(p,desk.booth)
+    }
     else{
      const spot=desk.waitingSpots.find(a=>!s.queue.some(q=>{
       const other=people.get(q)
@@ -147,7 +234,7 @@ const ClubRoom=(()=>{
     if(!Number.isFinite(v)||![0,1].includes(side))return
     const d=mix.decks[side]
     if(key==='track'&&Number.isInteger(v)&&tracks[v]){
-     Object.assign(d,deck(v,false),{at:t})
+     Object.assign(d,deck(v,false,t))
     }else if(key==='pad'&&Number.isInteger(m.index)&&m.index>=0&&m.index<4){
      const old=d.pads[m.index]
      if(v<0)d.pads[m.index]=null
@@ -226,7 +313,7 @@ const ClubRoom=(()=>{
   let peer,conn,hub,id,delta=0,best=Infinity,done=false,ready=false,interval,deadline,retry,last=now()
   const transfers=new Set()
   const download=ClubLibrary.receiver(send,song=>tell('library',{song}))
-  const key=(Quest.hallAt?'berlin-live-v4-':'phase-live-v2-')+room
+  const key=(Quest.hallAt?'berlin-live-v5-':'phase-live-v3-')+room
   const tell=(type,data={})=>{if(!done)event({t:type,...data})}
   function stop(){
    if(done)return
@@ -336,6 +423,6 @@ const ClubRoom=(()=>{
   }
   return {send,stop,add,peer:()=>peer,time:()=>now()+delta}
  }
- return {code,valid,limit,booth,near,consoles,position,authority,solo,connect}
+ return {code,valid,limit,booth,near,consoles,position,advance,authority,solo,connect}
 })()
 if(typeof module!=='undefined')module.exports=ClubRoom

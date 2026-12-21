@@ -125,7 +125,7 @@ function verify(client){
 }
 const first=receiver()
 for(const i of [0,1,2]){
- Library.add('Tune '+i,120+i,new Uint8Array(fs.readFileSync(root+Tracks.filter(t=>t.bars)[i].file)))
+ Library.add('Tune '+i,120+i,new Uint8Array(fs.readFileSync(root+Tracks[i].file)))
  first.push.more()
 }
 verify(first);verify(receiver())

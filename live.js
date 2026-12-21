@@ -7,7 +7,7 @@ function PhaseLive({canvas,frame}){
  let session=null,active=false,solo=false,isHost=false,self=guest(),myID,style=0,people=[],dj=null,queue=[],mix=null,mode='home',muted=false,preview=false
  let nextSend=0,lastPose='',msgTimeout,keys={},joy=[0,0],previewStart=0,lastFrame=0
  const remotes=new Map(),contacts=new Map()
- let stages=[],hall=0
+ let stages=[],hall=0,autoTimer
  const desk=()=>ClubRoom.consoles[hall]
  const near=()=>desk().near(self)
  const stageOf=id=>stages.findIndex(s=>s.dj===id||s.queue.includes(id))
@@ -249,6 +249,7 @@ function PhaseLive({canvas,frame}){
    $('addSong').textContent=solo?'Добавить трек':'Добавить в зал'
    $('instructions').firstElementChild.textContent=solo?'WASD · Ходьба   G · Залы':'WASD · Ходьба   V · Голос'
   }
+  if(berlin)autoTimer=setInterval(updateAuto,50)
   active=true;mode='play';myID=id;self=guest();self.style=style;cameraFloor=0
   hall=0;stages=[];lastZone=-2
   lastPose='';nextSend=0;people=[];mix=null;dj=null;queue=[];returnSpot=null;boothRequestedUntil=0
@@ -272,6 +273,7 @@ function PhaseLive({canvas,frame}){
  }
  function leave(message){
   const room=$('roomID').textContent
+  clearInterval(autoTimer)
   voice?.stop();voice=null
   session?.stop();session=null;active=false;solo=false;mode='home';mix=null;stages=[];hall=0;dj=null;queue=[]
   mixer.reset();sound.stop();sound.clear();ClubLibrary.clear();mixer.refresh();$('import').reset();$('fileStatus').textContent='';$('addSong').disabled=false;resetInput();panel();consoleOpen(false)
@@ -290,6 +292,18 @@ function PhaseLive({canvas,frame}){
   }
   for(const [id,p] of remotes)if(!players.some(a=>a.id===id)){p.el.remove();remotes.delete(id)}
   people=players
+ }
+ // Run even when the canvas is hidden. Timestamps, not timer counts, drive the mix.
+ function updateAuto(){
+  if(!active)return
+  const time=now()
+  stages.forEach((s,i)=>{
+   if(!s.auto||(!s.auto.release&&time<s.auto.start-25000))return
+   const before=playing(s.mix)
+   if(!ClubRoom.advance(s,Tracks,time))return
+   sound.set(s.mix,i)
+   if(before!==playing(s.mix)){setInfo(i);if(i===hall)syncDesk()}
+  })
  }
  function playing(state){
   return state.decks.filter((d,i)=>d.on&&d.gain>0&&(i?state.fade>.012:state.fade<.988))
@@ -352,8 +366,8 @@ function PhaseLive({canvas,frame}){
    }
    peers(m.people)
    if(berlin)receiveDoors(m.doors,first)
-   stages=(m.stages||[m]).map(s=>({dj:s.dj,queue:s.queue.slice(),mix:s.mix}))
-   stages.forEach((s,i)=>{sound.set(s.mix,i);setInfo(i)})
+   stages=(m.stages||[m]).map(s=>structuredClone({dj:s.dj,queue:s.queue,mix:s.mix,auto:s.auto}))
+   stages.forEach((s,i)=>{ClubRoom.advance(s,Tracks,now());sound.set(s.mix,i);setInfo(i)})
    const assigned=stageOf(myID)
    if(assigned>=0)hall=assigned
    syncDesk()
