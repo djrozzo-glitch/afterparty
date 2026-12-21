@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const Tracks=require('./tracks.js'),Quest=require('./quest.js'),Room=require('./room.js')
+const Tracks=require('./tracks.js'),Berlin=require('./berlin.js'),Room=require('./room.js')
 global.Tracks=Tracks
 const Library=require('./library.js')
 const fs=require('node:fs'),vm=require('node:vm')
@@ -10,7 +10,7 @@ for(const s of fs.readFileSync(root+'index.html','utf8').matchAll(/(?:src|href)=
 }
 for(const t of Tracks)assert(fs.statSync(root+t.file).size>50000)
 let at=1000
-const hub=Room.authority(Tracks,Quest.ground,()=>at)
+const hub=Room.authority(Tracks,Berlin.ground,()=>at)
 const received=[],clients=[]
 function join(i){
  const feed=[];received.push(feed)
@@ -23,54 +23,54 @@ assert.equal(join(15),null)
 assert.equal(received[15][0].t,'error')
 const latest=t=>received[0].findLast(m=>m.t===t)
 assert.equal(new Set(latest('state').people.map(p=>[p.x,p.y].join())).size,15)
-for(const p of latest('state').people)assert(Number.isFinite(Quest.ground(p.x,p.y)),JSON.stringify(p))
+for(const p of latest('state').people)assert(Number.isFinite(Berlin.ground(p.x,p.y)),JSON.stringify(p))
 assert(Room.valid(Room.code()))
-// A guest on the balcony and one below it share XY, but have distinct heights.
-for(const [id,z] of [[1,3.675],[2,0],[4,999]]){
- hub.recv(id,{t:'move',x:6.6,y:id===4?9.46:8,z,yaw:0})
+// The lower bar is directly beneath the main room.
+for(const [id,z] of [[1,-5],[2,0],[4,999]]){
+ hub.recv(id,{t:'move',x:id===4?6.6:4,y:id===4?9.46:-6,z,yaw:0})
 }
 hub.tick()
 const positions=latest('poses').people
-assert.deepEqual(positions.slice(0,2).map(p=>p.z),[3.675,0])
+assert.deepEqual(positions.slice(0,2).map(p=>p.z),[-5,0])
 assert.equal(positions[3].z,.51)
 const booth=id=>hub.recv(id,{t:'booth'})
-const control=(id,key,value,side=0)=>hub.recv(id,{t:'mix',key,value,side})
+const control=(id,key,value,side=0)=>hub.recv(id,{t:'mix',hall:0,key,value,side})
 const player=id=>latest('state').people.find(p=>p.id===id)
 function assertBooth(id){
  const who=player(id)
- assert.equal(latest('state').dj,id)
+ assert.equal(latest('state').stages[0].dj,id)
  assert.equal(who.x,0)
- assert(who.y>10.03&&Quest.ground(who.x,who.y)===.68)
+ assert(who.y>10.03&&Berlin.ground(who.x,who.y)===.68)
  assert(Math.cos(who.yaw)<-.999)
  assert.equal(who.dance,0)
 }
 hub.recv(3,{t:'dance',d:4})
 booth(3);assertBooth(3)
 for(const i of [5,7]){booth(i);booth(i);assert(Room.near(player(i)));assert.notEqual(player(i).x,0)}
-assert.equal(latest('state').dj,3)
-assert.deepEqual(latest('state').queue,[5,7])
+assert.equal(latest('state').stages[0].dj,3)
+assert.deepEqual(latest('state').stages[0].queue,[5,7])
 // All 14 waiting guests fit beside the DJ, including after a cancellation.
 const rest=clients.filter(id=>id&&![3,5,7].includes(id))
 for(const id of rest)booth(id)
 function assertQueueSpots(){
- const {people,queue}=latest('state')
+ const {people,stages:[{queue}]}=latest('state')
  assert.equal(queue.length,14)
  assert.equal(new Set(people.map(p=>[p.x,p.y].join())).size,15)
  for(const p of people){
   assert(Room.near(p))
-  assert.equal(Quest.ground(p.x,p.y),.68)
+  assert.equal(Berlin.ground(p.x,p.y),.68)
  }
 }
 assertQueueSpots()
 hub.recv(rest[0],{t:'release'});booth(rest[0]);assertQueueSpots()
 for(const id of rest)hub.recv(id,{t:'release'})
-assert.deepEqual(latest('state').queue,[5,7])
+assert.deepEqual(latest('state').stages[0].queue,[5,7])
 control(1,'fade',1);control(2,'play',0)
 assert.equal(latest('mix'),undefined)
 control(3,'track',3,1)
 control(3,'sync',1,1)
 let [a,b]=latest('mix').mix.decks
-assert(b.on);assert.equal(b.rate,Tracks[a.track].bpm/Tracks[b.track].bpm)
+assert(b.on);assert.equal(b.rate,a.rate*Tracks[a.track].bpm/Tracks[b.track].bpm)
 at=8639
 assert(Math.abs(Room.position(a,at)*Tracks[a.track].bpm-Room.position(b,at)*Tracks[b.track].bpm)<1e-6)
 control(3,'fade',.37);control(3,'high',-32,1);control(3,'gain',NaN)
@@ -80,8 +80,8 @@ control(3,'filter',-1.6);assert.equal(latest('mix').mix.decks[0].filter,-1)
 control(3,'loop',30)
 const looped=latest('mix').mix.decks[0],bar=240/Tracks[a.track].bpm
 assert(Math.abs(looped.loop.end-looped.loop.start-bar)<1e-6)
-assert(Math.abs(Room.position(looped,looped.at+bar*2000)-looped.pos)<1e-6)
-const pad=value=>hub.recv(3,{t:'mix',side:0,key:'pad',index:2,value})
+assert(Math.abs(Room.position(looped,looped.at+bar*2250/looped.rate)-looped.pos-bar*.25)<1e-6)
+const pad=value=>hub.recv(3,{t:'mix',hall:0,side:0,key:'pad',index:2,value})
 pad(3.21);pad(6)
 assert.equal(latest('mix').mix.decks[0].loop,null)
 assert.equal(latest('mix').mix.decks[0].pos,3.21)
@@ -91,17 +91,17 @@ assert.equal(latest('mix').mix.decks[0].loop,null)
 control(3,'play',1);pad(1.23)
 hub.recv(3,{t:'release'})
 assertBooth(5)
-assert.equal(latest('state').mix.decks[0].pads[2],1.23)
-assert.equal(latest('state').mix.fade,.37)
+assert.equal(latest('state').stages[0].mix.decks[0].pads[2],1.23)
+assert.equal(latest('state').stages[0].mix.fade,.37)
 hub.leave(5);assertBooth(7)
 hub.recv(7,{t:'move',x:0,y:2,yaw:0})
-assert.equal(latest('state').dj,null)
+assert.equal(latest('state').stages[0].dj,null)
 hub.recv(2,{t:'say',text:'Hi',name:'spoof'})
 assert.equal(latest('say').name,'Guest1')
 hub.recv(2,{t:'dance',d:3});hub.tick()
 assert.equal(latest('poses').people.find(p=>p.id===2).dance,3)
 booth(10);at+=46000;hub.tick();assert.equal(hub.size(),1)
-assert.equal(latest('state').dj,null)
+assert.equal(latest('state').stages[0].dj,null)
 console.log('PASS 15 guests, booth position, queue, permissions, transport, filter, loop, pads, handoff, chat, dancer, exit, expiry')
 function remote(){
  const scope={Tracks:structuredClone(Tracks.slice(0,Library.initial)),atob,btoa,Uint8Array}
@@ -169,18 +169,18 @@ assert.equal(motions.size,8)
 console.log('PASS 6 outfits, two levels of detail, valid joint and mesh indices, 8 distinct poses')
 
 const listener={x:0,y:0,yaw:0}
-const field=(x,y)=>Voice.spatial(listener,{x,y},Quest.ground)
-const betweenFloors=Voice.spatial(positions[0],positions[1],Quest.ground)
-assert(betweenFloors.volume>0&&betweenFloors.volume<1)
+const field=(x,y)=>Voice.spatial(listener,{x,y},Berlin.ground)
+const betweenFloors=Voice.spatial(positions[0],positions[1],Berlin.ground)
+assert(betweenFloors.volume===0)
 assert(field(2,0).pan>0&&field(-2,0).pan<0)
 assert(field(2,0).volume>field(5,0).volume)
 assert.equal(field(7,0).volume,0)
 assert.equal(field(0,0).volume,1)
 listener.yaw=Math.PI
 assert(field(2,0).pan<0)
-assert.equal(Voice.spatial({x:-2,y:-10,yaw:0},{x:-2,y:-14},Quest.ground).volume,0)
-assert(Voice.spatial({x:-5.8,y:-10,yaw:0},{x:-5.8,y:-14},Quest.ground).volume>0)
-const callRoom=Room.authority(Tracks,Quest.ground)
+assert.equal(Voice.spatial({x:2,y:-19,z:-5,yaw:0},{x:2,y:-17,z:-5},Berlin.ground).volume,0)
+assert(Voice.spatial({x:0,y:-19,z:-5,yaw:0},{x:0,y:-17,z:-5},Berlin.ground).volume>0)
+const callRoom=Room.authority(Tracks,Berlin.ground)
 let state
 callRoom.join({},m=>{if(m.t==='state')state=structuredClone(m)},undefined,'host')
 callRoom.join({mic:true,address:'bogus'},()=>{},undefined,'verified')
@@ -203,7 +203,7 @@ async function testConsent(){
  let captureCount=0,stopped=0,finish,issue
  const node=()=>({connect(){return node()},disconnect(){},threshold:{},ratio:{}})
  const ac={destination:{},createGain:node,createDynamicsCompressor:node,resume:()=>Promise.resolve()}
- const vc=Voice.create({session:{peer:()=>peer,send:m=>sent.push(m)},id:1,ac,ground:Quest.ground,position:()=>listener,duck(){},
+ const vc=Voice.create({session:{peer:()=>peer,send:m=>sent.push(m)},id:1,ac,ground:Berlin.ground,position:()=>listener,duck(){},
   request(){captureCount++;return new Promise(ok=>finish=ok)},update(s){issue=s.problem}})
  let rejected=false
  peer.emit('call',{peer:'unknown',close(){rejected=true}})

@@ -59,3 +59,20 @@ hub.recv(1,{t:'release'})
 assert.equal(state.dj,2)
 assert.equal(state.people[1].yaw,Math.PI)
 console.log('PASS Berlin • 62 tread/landing surfaces, round trips to all rooms, both DJ stairs, 15 guests, DJ queue and handoff')
+
+// Verify every prop range has a placement in the club.
+const Haven=require('./haven.js')
+const props=gunzipSync(readFileSync(__dirname+'/berlin-props.bin'))
+let end=0
+for(const {model,first,count,places} of b.props(Haven)){
+ assert.equal(first,end)
+ assert(count>0 && count%3===0 && places.length>0)
+ for(const row of places)assert(row.length===5&&row.every(Number.isFinite)&&Math.hypot(row[3],row[4])>0)
+ end+=count
+ for(let p=first*14;p<end*14;p+=42){
+  const id=props[p+9]
+  assert(id>=40&&id<=67&&id!==55&&id!==58)
+  assert.equal(id,props[p+23]);assert.equal(id,props[p+37])
+ }
+}
+assert.equal(props.length,end*14)

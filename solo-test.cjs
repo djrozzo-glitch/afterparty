@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const Room=require('./room.js')
-global.Quest=require('./berlin.js')
+global.Berlin=require('./berlin.js')
 global.Tracks=require('./tracks.js')
 global.ClubLibrary=require('./library.js')
 let network=0
@@ -22,11 +22,11 @@ async function test(){
  assert.equal(room,undefined);assert.equal(solo,true)
  const {people,stages}=last('state')
  assert.equal(people.length,1)
- assert.equal(people[0].y,Quest.spawn(0).y)
+ assert.equal(people[0].y,Berlin.spawn(0).y)
  assert.deepEqual(stages.map(s=>s.mix.decks[0].track),[0,2])
  assert.ok(stages.every(s=>s.mix.decks[0].on))
  const move=(x,y,z)=>game.send({t:'move',x,y,z,yaw:0})
- const c=Quest.wc.cubicles[1]
+ const c=Berlin.wc.cubicles[1]
  move(c.x,c.y+1,c.z)
  game.send({t:'slide',id:c.id,open:true})
  assert.equal(last('doors').doors[c.id],true)
@@ -34,7 +34,7 @@ async function test(){
  assert.equal(last('library').song.name,'Local')
  assert.equal(Tracks.length,ClubLibrary.initial+1)
  for(const hall of [0,1]){
-  const [, ,x,y,z]=Quest.stops[hall?5:3]
+  const [, ,x,y,z]=Berlin.stops[hall?5:3]
   move(x,y,z)
   game.send({t:'booth',hall})
   const p=last('state').people[0],desk=Room.consoles[hall]

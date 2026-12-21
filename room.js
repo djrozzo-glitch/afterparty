@@ -298,7 +298,7 @@ const ClubRoom=(()=>{
  // One local visitor. Reuse the venue rules and deck clock without a room ID,
  // signaling, audio calls, heartbeat or any network transport.
  function solo({profile,event}){
-  const venue=authority(Tracks,Quest.ground)
+  const venue=authority(Tracks,Berlin.ground)
   let id,done=false
   queueMicrotask(()=>{
    if(done)return
@@ -327,7 +327,7 @@ const ClubRoom=(()=>{
   let peer,conn,hub,id,delta=0,best=Infinity,done=false,ready=false,interval,deadline,retry,last=now()
   const transfers=new Set()
   const download=ClubLibrary.receiver(send,song=>tell('library',{song}))
-  const key=(Quest.hallAt?'berlin-live-v5-':'phase-live-v3-')+room
+  const key='berlin-live-v5-'+room
   const tell=(type,data={})=>{if(!done)event({t:type,...data})}
   function stop(){
    if(done)return
@@ -393,7 +393,7 @@ const ClubRoom=(()=>{
      clearTimeout(retry)
      if(done||ready)return
      if(create){
-      hub=authority(Tracks,Quest.ground)
+      hub=authority(Tracks,Berlin.ground)
       id=hub.join(profile,receive,undefined,peer.id);interval=setInterval(hub.tick,80)
      }else{
       conn=peer.connect(key,{serialization:'json',reliable:true})

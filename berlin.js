@@ -297,5 +297,4 @@ const Berlin=(()=>{
  Object.assign(ground,{spawn,wall,hallAt,wc,barAt,drinks})
  return {door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,props,lobby}
 })()
-const Quest=Berlin
 if(typeof module!=='undefined')module.exports=Berlin

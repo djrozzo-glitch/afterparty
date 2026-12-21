@@ -37,7 +37,7 @@ for(const [i,[name,x,y,z]] of B.barStaff.entries()){
 }
 assert.equal(B.barAt({x:8,y:-8,z:0}),null)
 assert.equal(B.barAt({x:30,y:1,z:-5}),null)
-global.Quest=B;global.Tracks=tracks
+global.Berlin=B;global.Tracks=tracks
 const solo=[]
 const game=Room.solo({profile:{name:'Solo'},event:m=>solo.push(structuredClone(m))})
 queueMicrotask(()=>{

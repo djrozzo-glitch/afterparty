@@ -1,6 +1,6 @@
 # Afterparty · Berlin
 
-[Berghain](https://djrozzo-glitch.github.io/afterparty/) · [PHASE Live](https://djrozzo-glitch.github.io/afterparty/phase.html) · [After the Set](https://djrozzo-glitch.github.io/afterparty/quest.html)
+[Berghain](https://djrozzo-glitch.github.io/afterparty/)
 
 ## A night in Berghain
 
@@ -35,7 +35,7 @@ Press **F** or tap a stall number to slide its door. Everyone sees the door move
 
 ## Bring friends
 
-Choose **Create room**, enter a name, choose a look and select **Open room**. Click the room code to copy an invite link. Friends can follow it or choose **Join with code** in the same version of the club. PHASE rooms are separate. No account is needed.
+Choose **Create room**, enter a name, choose a look and select **Open room**. Click the room code to copy an invite link. Friends can follow it or choose **Join with code** in the same version of the club. No account is needed.
 
 Up to 15 people can join, including the host. Background dancers do not count. The host’s tab runs the room and must stay open. Sleep or background throttling can interrupt the session.
 
@@ -81,27 +81,21 @@ Select a track on the quieter deck, press **SYNC** to match the other deck and m
 
 Both booths share ten stereo MP3s at 192 kbps, 44.1 kHz and about −14 LUFS. Tempos and first beats were estimated automatically. In **My tracks** or **Room tracks**, select an MP3 and enter its BPM. Import up to three tracks of 12 MB and six minutes each. In multiplayer only the host can import. Each guest, including late arrivals, receives a complete copy. Only share music you have permission to distribute.
 
-## After the Set
-
-At 06:47 you leave the restroom to find an empty club. Collect six belongings and reach the exit by 06:50. Use **E**, **Space** or a click to pick up items and exit. **H** toggles the route, **F** the flashlight and **M** audio. **Esc** or **P** pauses play. The clock stops when the tab is hidden. Your best time stays in the browser.
-
-On mobile tap the nearby item button. In quest free roam, **1–6** switch between the dance floor, booth, balcony, lounge, restroom and bar.
-
 ## Development
 
 Run `python3 -m http.server 8247 --bind 127.0.0.1` from the project root and open [localhost](http://127.0.0.1:8247/). Use a WebGL 2 browser.
 
-- `berlin.js` defines walking surfaces, doors and zones. `berlin-light.js` handles venue lighting. Berlin uses `berlin.bin` and PHASE uses `club.bin`.
+- `berlin.js` defines walking surfaces, doors and zones. `berlin-light.js` handles venue lighting.
 - Run `blender -b --factory-startup --python-exit-code 1 --python berlin.py` with `berlin.js` and `ink.png` nearby. Find `Berghain.blend` and `berlin.bin` in `build`. Back up the browser copy before replacing it. Optional Blender sources are `Phase-Cast.blend` and `Sven-web.glb`.
 - Run `blender -b --factory-startup --python-exit-code 1 --python prepare-sven.py -- /path/to/bouncer.glb`. This creates `build/Sven-web.glb` and the browser assets `sven.bin` and `sven.webp`. Serve the latter two from the root. The original GLB is separate.
-- `live.js` controls play and multiplayer UI. `techno.css` styles all three modes. `people.js`, `rig.js` and `cast.bin` handle character rendering and movement.
+- `live.js` controls play and multiplayer UI. `techno.css` styles the club interface. `people.js`, `rig.js` and `cast.bin` handle character rendering and movement.
 - `room.js` manages sessions, queues, automation and clocks. The bundled PeerJS client uses the [MIT license](peer-LICENSE.txt).
 - `mixer.js` and `mixer.css` implement the controller, `sound.js` handles playback and `library.js` transfers MP3 chunks. Add permanent files under `music/` with entries in `tracks.js`. Set duration and first beat offset in seconds. Keep at least two tracks per featured artist.
-- `quest.html` and `style.css` define the quest UI. `quest.js` handles items, collisions, timing and navigation. `phase.js` handles the camera, WebGL, sound and inventory.
-- `club.bin` and `gear.bin` hold gzipped Blender triangles. Each 14-byte vertex includes signed 16-bit positions at 1/480 m and signed 8-bit normals. `props.bin` uses 1/4096 m for local meshes. `haven.js` stores mesh ranges and transforms.
+- `renderer.js` handles WebGL, the camera and venue rendering.
+- `berlin.bin` holds gzipped Blender triangles. Each 14-byte vertex includes signed 16-bit positions at 1/480 m and signed 8-bit normals. `berlin-props.bin` uses 1/4096 m for local meshes. `haven.js` stores mesh ranges.
 - `surface.jpg` and `detail.jpg` pack 20 materials into 4 × 5 atlases for shaded color, normal XY and roughness. `ink.png` contains 16 poster, graffiti, sign and wear textures.
 
-Run `for f in *test.cjs; do node "$f" || exit 1; done` for the navigation, doors, multiplayer, music, voice, solo and quest checks.
+Run `for f in *test.cjs; do node "$f" || exit 1; done` for the navigation, doors, multiplayer, music, voice and solo checks.
 
 ## Models and materials
 

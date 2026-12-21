@@ -16,7 +16,7 @@ C=random.choice
 random.seed(331)
 b.ops.wm.read_factory_settings(use_empty=True)
 s=b.context.scene
-s.name='PHASE    /    06·47'
+s.name='Afterparty / Berghain'
 s.render.engine='CYCLES'
 s.cycles.samples=6
 s.cycles.max_bounces=4

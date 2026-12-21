@@ -1,7 +1,6 @@
-function PhaseLive({canvas,frame}){
+function ClubLive({canvas,frame}){
  const {sin,cos,PI}=Math,wall=()=>performance.now()
  const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a'],styles=['Bomber','Denim','Ultraviolet','Mint','Sand','Fuchsia']
- const berlin=typeof Berlin!=='undefined'
  const guest=()=>({x:0,y:-9.75,z:0,yaw:0,pitch:.055,dance:0,walk:false,stride:0})
  let cameraFloor=0
  let session=null,active=false,solo=false,isHost=false,self=guest(),myID,style=0,people=[],dj=null,queue=[],mix=null,mode='home',muted=false,preview=false
@@ -20,7 +19,7 @@ function PhaseLive({canvas,frame}){
   b.onclick=()=>dance(i)
   $('dances').append(b)
  }
- const send=m=>session?.send(berlin&&['mix','release','booth'].includes(m.t)?{...m,hall}:m)
+ const send=m=>session?.send(['mix','release','booth'].includes(m.t)?{...m,hall}:m)
  const now=()=>session?.time()??wall()
  const sound=clubAudio(toast),mixer=clubMixer(sound,send)
  const label=p=>p?.name||'Guest'
@@ -64,7 +63,7 @@ function PhaseLive({canvas,frame}){
   $('policy').textContent=create?'Share the invite link with friends. Keep this tab open to host the party.':'Connect directly to the host via WebRTC. Only accept invites from people you know.'
   $('error').textContent='';$('code').value=code
  }
- if(berlin)$('roam').onclick=()=>{
+ $('roam').onclick=()=>{
   if(session||mode!=='home')return
   if(preview)togglePreview()
   sound.open();sound.mute(muted)
@@ -136,7 +135,7 @@ function PhaseLive({canvas,frame}){
  $('closeVoice').onclick=()=>panel()
  $('micToggle').onclick=()=>voice?.toggle()
  const panels=['inviteBox','roster','songs','chatPanel','voicePanel','confirm']
- const wc=berlin?Berlin.wc:null
+ const wc=Berlin.wc
  let doors=wc?.cubicles.map(c=>c.initial),promptKey=''
  function receiveDoors(states,first=false){
   if(!wc||!Array.isArray(states)||states.length!==wc.travel.length)return
@@ -174,7 +173,7 @@ function PhaseLive({canvas,frame}){
   b.querySelector('span').textContent=(busy?'Occupied':doors[id]?'Close':'Open')+' · '+String(id-wc.rooms[c.room].first+1).padStart(2,'0')
   b.classList.toggle('shut',!doors[id])
  }
- if(berlin)$('slide').onclick=()=>{
+ $('slide').onclick=()=>{
   const c=wc.nearDoor(self)
   if(!c||!active||held())return
   if(doors[c.id]&&wc.threshold(c,self)){toast('Step away from the door.');return}
@@ -198,7 +197,7 @@ function PhaseLive({canvas,frame}){
   }
  }
  let lastZone=-1
- if(berlin){
+ {
   panels.push('floors','barMenu')
   $('order').onclick=()=>{
    const at=Berlin.barAt(self)
@@ -276,7 +275,7 @@ function PhaseLive({canvas,frame}){
  }
  function enter({room='',id,solo:local=false}){
   solo=local
-  if(berlin){
+  {
    $('session').classList.toggle('solo',solo)
    for(const name of ['share','who','voiceBtn','showChat'])$(name).hidden=solo
    const title=solo?'My tracks':'Room tracks'
@@ -286,7 +285,7 @@ function PhaseLive({canvas,frame}){
    $('addSong').textContent=solo?'Add track':'Add to room'
    $('instructions').firstElementChild.textContent=solo?'WASD · Move   G · Map':'WASD · Move   V · Voice'
   }
-  if(berlin)autoTimer=setInterval(updateAuto,50)
+  autoTimer=setInterval(updateAuto,50)
   active=true;mode='play';myID=id;self=guest();self.style=style;cameraFloor=0
   hall=0;stages=[];lastZone=-2;sipUntil=0
   lastPose='';nextSend=0;people=[];mix=null;dj=null;queue=[];returnSpot=null;boothRequestedUntil=0
@@ -298,7 +297,7 @@ function PhaseLive({canvas,frame}){
   $('say').value='';$('network').textContent='Anyone with this link can join. Share it only with people you know.'
   sound.start(now);sound.distance(self.x,self.y,self.z);resetInput()
   lastNearby=''
-  voice=solo?null:ClubVoice.create({session,id,ac:sound.context(),ground:Quest.ground,position:()=>self.dance?{...self,yaw:self.yaw+orbit}:self,update:voices,duck:sound.speech})
+  voice=solo?null:ClubVoice.create({session,id,ac:sound.context(),ground:Berlin.ground,position:()=>self.dance?{...self,yaw:self.yaw+orbit}:self,update:voices,duck:sound.speech})
   voiceVolume()
   canvas.focus()
   library()
@@ -322,7 +321,7 @@ function PhaseLive({canvas,frame}){
  function peers(players){
   for(const p of players){
    if(p.id===myID){
-    if(berlin&&(p.cup?.left!==self.cup?.left||p.cup?.kind!==self.cup?.kind)){
+    if((p.cup?.left!==self.cup?.left||p.cup?.kind!==self.cup?.kind)){
      const old=self.cup
      self.cup=p.cup
      if(p.cup){
@@ -361,7 +360,6 @@ function PhaseLive({canvas,frame}){
    .map(d=>Tracks[d.track]?.name||'Loading…').join(' × ')
  }
  function setInfo(index){
-  if(!berlin)return
   const s=stages[index],title=playing(s.mix)
   const row=$(index?'panoSet':'mainSet')
   row.textContent=(s.dj?'DJ '+label(find(s.dj)):'Auto mix')+' · '+(title||'Paused')
@@ -375,8 +373,8 @@ function PhaseLive({canvas,frame}){
   $('track').textContent=title||'Paused'
   $('now').classList.toggle('paused',!title)
   const who=dj?'DJ '+label(find(dj)):'Auto mix'
-  $('artist').textContent=berlin?who+' · '+desk().name:dj?who:'Auto mix · PHASE'
-  if(berlin){
+  $('artist').textContent=who+' · '+desk().name
+  {
    $('session').classList.toggle('panorama',hall===1)
    $('mixer').querySelector('.air').textContent=desk().name
    $('booth').title=desk().name+' · E'
@@ -388,7 +386,7 @@ function PhaseLive({canvas,frame}){
    const el=document.createElement('div'),index=stageOf(p.id),stage=stages[index]
    const role=stage?(stage.dj===p.id?'DJ':'#'+(stage.queue.indexOf(p.id)+1)):''
    el.textContent=p.name+(p.id===myID?' (you)':'')+(p.id===1?' · host':'')+
-    (role?' · '+role+(berlin?' · '+ClubRoom.consoles[index].name:''):'')
+    (role?' · '+role+' · '+ClubRoom.consoles[index].name:'')
    $('roster').append(el)
   }
   $('line').textContent=queue.length?'Up next · '+label(find(queue[0])):''
@@ -416,7 +414,7 @@ function PhaseLive({canvas,frame}){
     if(gone)toast(gone.name+' left the club')
    }
    peers(m.people)
-   if(berlin)receiveDoors(m.doors,first)
+   receiveDoors(m.doors,first)
    stages=(m.stages||[m]).map(s=>structuredClone({dj:s.dj,queue:s.queue,mix:s.mix,auto:s.auto}))
    stages.forEach((s,i)=>{ClubRoom.advance(s,Tracks,now());sound.set(s.mix,i);setInfo(i)})
    const assigned=stageOf(myID)
@@ -519,7 +517,7 @@ function PhaseLive({canvas,frame}){
   const steps=Math.min(53,Math.max(28,Math.ceil(innerWidth/innerHeight*21)))
   for(let i=1;i<=steps;i++){
    const x=self.x-sin(angle)*i*.09,y=self.y-cos(angle)*i*.09
-   if(!Quest.walkable(self.x,self.y,x,y,self.z))break
+   if(!Berlin.walkable(self.x,self.y,x,y,self.z))break
    dist=i*.09
   }
   return dist
@@ -549,9 +547,9 @@ function PhaseLive({canvas,frame}){
   boothRequestedUntil=0
   resetInput()
   Object.assign(self,point,{dance:0,walk:false})
-  cameraFloor=self.z=Quest.ground(self.x,self.y,point.z)
+  cameraFloor=self.z=Berlin.ground(self.x,self.y,point.z)
   pose(true);sound.distance(self.x,self.y,self.z)
-  if(berlin)updateZone()
+  updateZone()
  }
  function atBooth(){
   place({...desk().booth,pitch:-.18})
@@ -577,7 +575,7 @@ function PhaseLive({canvas,frame}){
   const {x,y,z,yaw,pitch}=self
   returnSpot={x,y,z,yaw,pitch}
   resetInput()
-  if(berlin){updateZone();pose(true)}
+  updateZone();pose(true)
   send({t:'booth'})
  }
  $('give').onclick=()=>send({t:'release'})
@@ -598,21 +596,21 @@ function PhaseLive({canvas,frame}){
   }
   if(e.target.matches('input,select,textarea'))return
   if(e.code==='Enter'&&e.target.closest('#mixer button'))return
-  if(berlin&&!$('barMenu').hidden&&/^Digit[1-3]$/.test(e.code)){
+  if(!$('barMenu').hidden&&/^Digit[1-3]$/.test(e.code)){
    if(!e.repeat)$('barList').children[Number(e.code.slice(-1))-1].click()
    return
   }
-  if(berlin&&!$('barMenu').hidden&&e.code==='Enter')return
-  if(berlin&&e.code==='KeyG'&&!e.repeat&&$('mixer').hidden&&$('confirm').hidden){$('where').click();return}
+  if(!$('barMenu').hidden&&e.code==='Enter')return
+  if(e.code==='KeyG'&&!e.repeat&&$('mixer').hidden&&$('confirm').hidden){$('where').click();return}
   if(!solo&&e.code==='KeyV'&&!e.repeat&&$('confirm').hidden){$('voiceBtn').click();return}
   if(!solo&&e.code==='Enter'&&!e.repeat&&$('confirm').hidden){e.preventDefault();panel('chatPanel');return}
   if(held())return
   keys[e.code]=1
   if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.code))e.preventDefault()
   if(e.repeat)return
-  if(berlin&&e.code==='KeyB'&&!$('order').hidden)$('order').click()
-  if(berlin&&e.code==='KeyR'&&!$('sip').hidden)$('sip').click()
-  if(berlin&&e.code==='KeyF'&&!$('slide').hidden)$('slide').click()
+  if(e.code==='KeyB'&&!$('order').hidden)$('order').click()
+  if(e.code==='KeyR'&&!$('sip').hidden)$('sip').click()
+  if(e.code==='KeyF'&&!$('slide').hidden)$('slide').click()
   if(e.code==='KeyM')$('volume').click()
   if(e.code==='KeyE')$('booth').click()
   if(/^Digit[1-5]$/.test(e.code))dance(Number(e.code.slice(-1)))
@@ -653,7 +651,7 @@ function PhaseLive({canvas,frame}){
    const step=dt*speed/Math.max(1,Math.hypot(f,r))
    const a=sin(self.yaw),b=cos(self.yaw),dx=(f*a+r*b)*step,dy=(f*b-r*a)*step
    const was=near()
-   ;[self.x,self.y,self.z]=Quest.walk(self.x,self.y,self.z,dx,dy)
+   ;[self.x,self.y,self.z]=Berlin.walk(self.x,self.y,self.z,dx,dy)
    if(was!==near())actions()
    self.walk=true;self.stride+=dt*speed*3.92
    sound.distance(self.x,self.y,self.z)
@@ -666,14 +664,14 @@ function PhaseLive({canvas,frame}){
   a.x+=(p.x-a.x)*f;a.y+=(p.y-a.y)*f;a.stride+=distance*f*4.2
   a.yaw+=Math.atan2(sin(p.yaw-a.yaw),cos(p.yaw-a.yaw))*f
   a.cup=p.cup;a.walk=distance>.065;a.dance=p.dance;a.dj=atDesk(p.id);a.beat=beat
-  a.z=Quest.ground(a.x,a.y,p.z)
+  a.z=Berlin.ground(a.x,a.y,p.z)
   if(!Number.isFinite(a.z))a.z=p.z
   const [x,y,z,yaw,pitch]=cam,dx=a.x-x,dy=a.y-y,dz=a.z+1.91-z,u=dx*sin(yaw)+dy*cos(yaw)
   const depth=u*cos(pitch)+dz*sin(pitch),zoom=Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth)),focal=.565*innerWidth*zoom
   const sx=innerWidth*.5+(dx*cos(yaw)-dy*sin(yaw))*focal/depth
   const sy=innerHeight*.5-(dz*cos(pitch)-u*sin(pitch))*focal/depth
   const visible=depth>.5&&depth<14&&sx>15&&sx<innerWidth-15&&sy>38&&sy<innerHeight&&
-   (berlin?!Berlin.wall(self,a):(y< -12)===(a.y< -12)&&(y>=-12||(x<0)===(a.x<0)))
+   !Berlin.wall(self,a)
   a.el.hidden=!visible
   if(visible){
    const name=(a.dj?'DJ · ':'')+a.name
@@ -690,7 +688,7 @@ function PhaseLive({canvas,frame}){
   const beat=power>.003?ClubRoom.position(main,time)*(Tracks[main.track]?.bpm||120)/60:time*.00025
   return {beat,power,pulse:power*Math.pow(.5+.5*cos(beat*2*PI),4)}
  }
- const crowd=berlin?Berlin.guests:[[-4.3,2.1],[-3.4,1.52],[-2.2,2.6],[1.49,3.8],[3.3,3.5],[-3.25,4.23],[.36,5.17],[-1.28,5.78],[2.43,6.27],[3.72,.34],[-1.84,-.32],[.55,.61],[2.16,-1.69],[-3.77,-2.61],[-.64,-2.16],[4.84,5.9],[-6.45,.65],[4.02,-2.13],[6.76,3.17],[-4.1,-.28],[-1.34,3.75],[.61,-4.47],[-5.66,2.74],[1.46,2.07]]
+ const crowd=Berlin.guests
  function scene(t){
   requestAnimationFrame(scene)
   if(document.hidden||t-lastFrame<(active?16:33))return
@@ -700,11 +698,11 @@ function PhaseLive({canvas,frame}){
   let beats=null,pulse=null
   let cam,beat=(preview?(time-previewStart)*.001:s)*Tracks[0].bpm/60,power=.62,figures=[]
   if(active){
-   move(dt,t);if(berlin){updateZone();updateDoors(dt)}mixer.tick(time);sound.check()
+   move(dt,t);updateZone();updateDoors(dt);mixer.tick(time);sound.check()
    const rhythms=stages.map(stage=>rhythm(stage.mix,time))
    beat=rhythms[hall].beat;power=rhythms[hall].power
    beats=rhythms.map(r=>r.beat)
-   if(berlin){
+   {
     const q=Berlin.blend(self.x,self.y,self.z)
     pulse=(1-q)*rhythms[0].pulse+q*rhythms[1].pulse
    }
@@ -724,30 +722,30 @@ function PhaseLive({canvas,frame}){
      figures.push({...self,z,beat})
     }
    }
-   if(berlin)barHUD(figures.length>0)
-   for(const p of people)if(p.id!==myID)figures.push(remotePose(p,dt,berlin?beats[Berlin.hallAt(p)]:beat,cam))
+   barHUD(figures.length>0)
+   for(const p of people)if(p.id!==myID)figures.push(remotePose(p,dt,beats[Berlin.hallAt(p)],cam))
   }else if(mode==='setup'){
    const narrow=innerWidth<=720
    cam=[0,-7.2,narrow?1.16:1.11,0,narrow?-.34:-.05]
    figures.push({id:0,preview:true,x:narrow?0:.89,y:narrow?-5.72:-4.8,z:0,yaw:(narrow?PI:3.48)+.18*sin(s),style,dance:1,beat})
-   if(berlin){cam[0]=3.56;cam[1]=-2.81;figures[0].x+=3.56;figures[0].y+=4.39}
-  }else cam=berlin?Berlin.lobby(s,innerWidth/innerHeight):[2.92+.19*cos(s*.13),-8.45,1.61,-.389+.015*sin(s*.16),.143]
+   {cam[0]=3.56;cam[1]=-2.81;figures[0].x+=3.56;figures[0].y+=4.39}
+  }else cam=Berlin.lobby(s,innerWidth/innerHeight)
   for(let i=0;i<crowd.length;i++){
    const [x,y,z,heading,still]=crowd[i]
-   if(berlin&&mode==='setup'&&(Math.hypot(x-3.56,y)<4||z<0))continue
-   const floorZ=berlin?z:Quest.ground(x,y)
+   if(mode==='setup'&&(Math.hypot(x-3.56,y)<4||z<0))continue
+   const floorZ=z
    if(active&&(Math.hypot(x-cam[0],y-cam[1])<.65&&Math.abs(floorZ+1-cam[2])<1.6||
       people.some(p=>Math.abs(p.z-floorZ)<1&&Math.hypot(x-p.x,y-p.y)<.57)))continue
    if(mode==='setup'&&y< -3.2)continue
-   figures.push({id:-(i+1),x,y,z:floorZ,style:(i*5+2+Math.floor(i/6))%6,npc:true,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw:berlin?heading:sin(i*4.77)*.95-(x*.077),beat:(beats?.[berlin&&x< -11.2&&z>=4?1:0]??beat)*(i%4===0?.5:1)+(i%3)*2})
+   figures.push({id:-(i+1),x,y,z:floorZ,style:(i*5+2+Math.floor(i/6))%6,npc:true,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw:heading,beat:(beats?.[x< -11.2&&z>=4?1:0]??beat)*(i%4===0?.5:1)+(i%3)*2})
   }
-  if(berlin)for(const [i,[bar,x,y,z,style]] of Berlin.barStaff.entries()){
+  for(const [i,[bar,x,y,z,style]] of Berlin.barStaff.entries()){
    const yaw=bar==='Klobar'||bar==='Garten'?PI:-PI/2
    figures.push({id:-300-i,x,y,z,style,yaw,npc:true,staff:true,beat:beats?.[z===4?1:0]??beat})
   }
-  if(!active||(berlin&&!stages[0]?.dj))
+  if(!active||(!stages[0]?.dj))
    figures.push({...ClubRoom.booth,id:-207,dj:true,npc:true,style:1,beat:beats?.[0]??beat})
-  if(berlin&&!stages[1]?.dj)
+  if(!stages[1]?.dj)
    figures.push({...ClubRoom.consoles[1].booth,id:-208,dj:true,npc:true,style:3,beat:beats?.[1]??beat})
   frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)))
  }
