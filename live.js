@@ -183,9 +183,46 @@ function PhaseLive({canvas,frame}){
   canvas.focus()
  }
 
+ let sipUntil=0
+ function barHUD(third){
+  const cup=self.cup,hand=$('hand')
+  const hideOrder=!!cup||wall()<sipUntil||!Berlin.barAt(self)
+  if($('order').hidden!==hideOrder)$('order').hidden=hideOrder
+  if($('sip').hidden!==!cup)$('sip').hidden=!cup
+  const hide=third||held()||(!cup&&wall()>=sipUntil)
+  hand.toggleAttribute("hidden",hide)
+  if(!hide){
+   const lift=Math.max(0,Math.sin(Math.PI*Math.max(0,sipUntil-wall())/800))
+   const bob=self.walk?sin(self.stride)*3:sin(wall()*.002)*1.3
+   hand.style.transform='translate('+(-20*lift)+'vw,'+(bob-13*lift*innerHeight/100)+'px) rotate('+(-4-19*lift+bob*.4)+'deg)'
+  }
+ }
  let lastZone=-1
  if(berlin){
-  panels.push('floors')
+  panels.push('floors','barMenu')
+  $('order').onclick=()=>{
+   const at=Berlin.barAt(self)
+   if(!active||!at||self.cup||held())return
+   $('barTitle').textContent=at
+   panel('barMenu')
+   $('barList').firstElementChild.focus()
+  }
+  $('closeBar').onclick=()=>{panel();canvas.focus()}
+  for(const [kind,[name,note,color]] of Berlin.drinks.entries()){
+   const b=document.createElement('button')
+   b.style.setProperty('--drink',color)
+   b.innerHTML='<i></i><span>'+name+'<small>'+note+'</small></span><kbd>'+(kind+1)+'</kbd>'
+   b.onclick=()=>{
+    if(!active||$('barMenu').hidden||self.cup)return
+    panel();canvas.focus();pose(true);send({t:'order',kind})
+   }
+   $('barList').append(b)
+  }
+  $('sip').onclick=()=>{
+   if(!active||held()||!self.cup||wall()<sipUntil)return
+   sipUntil=wall()+800
+   send({t:'sip'});canvas.focus()
+  }
   $('where').onclick=()=>panel('floors')
   $('hideFloors').onclick=()=>panel()
   for(const [i,[name,description,x,y,z,yaw,pitch]] of Berlin.stops.entries()){
@@ -251,7 +288,7 @@ function PhaseLive({canvas,frame}){
   }
   if(berlin)autoTimer=setInterval(updateAuto,50)
   active=true;mode='play';myID=id;self=guest();self.style=style;cameraFloor=0
-  hall=0;stages=[];lastZone=-2
+  hall=0;stages=[];lastZone=-2;sipUntil=0
   lastPose='';nextSend=0;people=[];mix=null;dj=null;queue=[];returnSpot=null;boothRequestedUntil=0
   $('lobby').hidden=true;$('session').hidden=false
   $('roomID').textContent=room
@@ -284,7 +321,21 @@ function PhaseLive({canvas,frame}){
  }
  function peers(players){
   for(const p of players){
-   if(p.id===myID)continue
+   if(p.id===myID){
+    if(berlin&&(p.cup?.left!==self.cup?.left||p.cup?.kind!==self.cup?.kind)){
+     const old=self.cup
+     self.cup=p.cup
+     if(p.cup){
+      const {kind,left}=p.cup,[name,,color]=Berlin.drinks[kind]
+      if(!old)toast(name+' · Enjoy!',1400)
+      $('sipText').textContent=name+' · Sip '+left+'/3'
+      $('hand').style.setProperty('--drink',color)
+      $('surface').style.opacity=left===3 ? .55 : 0
+      $('liquid').setAttribute('y',String(36+(3-left)*43))
+     }else if(old)toast('Drink finished',1300)
+    }
+    continue
+   }
    if(!remotes.has(p.id)){
     const el=document.createElement('span');$('labels').append(el)
     remotes.set(p.id,{...p,el,stride:0})
@@ -547,6 +598,11 @@ function PhaseLive({canvas,frame}){
   }
   if(e.target.matches('input,select,textarea'))return
   if(e.code==='Enter'&&e.target.closest('#mixer button'))return
+  if(berlin&&!$('barMenu').hidden&&/^Digit[1-3]$/.test(e.code)){
+   if(!e.repeat)$('barList').children[Number(e.code.slice(-1))-1].click()
+   return
+  }
+  if(berlin&&!$('barMenu').hidden&&e.code==='Enter')return
   if(berlin&&e.code==='KeyG'&&!e.repeat&&$('mixer').hidden&&$('confirm').hidden){$('where').click();return}
   if(!solo&&e.code==='KeyV'&&!e.repeat&&$('confirm').hidden){$('voiceBtn').click();return}
   if(!solo&&e.code==='Enter'&&!e.repeat&&$('confirm').hidden){e.preventDefault();panel('chatPanel');return}
@@ -554,6 +610,8 @@ function PhaseLive({canvas,frame}){
   keys[e.code]=1
   if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.code))e.preventDefault()
   if(e.repeat)return
+  if(berlin&&e.code==='KeyB'&&!$('order').hidden)$('order').click()
+  if(berlin&&e.code==='KeyR'&&!$('sip').hidden)$('sip').click()
   if(berlin&&e.code==='KeyF'&&!$('slide').hidden)$('slide').click()
   if(e.code==='KeyM')$('volume').click()
   if(e.code==='KeyE')$('booth').click()
@@ -607,7 +665,7 @@ function PhaseLive({canvas,frame}){
   const f=distance>1.3?1:1-Math.exp(-dt*13)
   a.x+=(p.x-a.x)*f;a.y+=(p.y-a.y)*f;a.stride+=distance*f*4.2
   a.yaw+=Math.atan2(sin(p.yaw-a.yaw),cos(p.yaw-a.yaw))*f
-  a.walk=distance>.065;a.dance=p.dance;a.dj=atDesk(p.id);a.beat=beat
+  a.cup=p.cup;a.walk=distance>.065;a.dance=p.dance;a.dj=atDesk(p.id);a.beat=beat
   a.z=Quest.ground(a.x,a.y,p.z)
   if(!Number.isFinite(a.z))a.z=p.z
   const [x,y,z,yaw,pitch]=cam,dx=a.x-x,dy=a.y-y,dz=a.z+1.91-z,u=dx*sin(yaw)+dy*cos(yaw)
@@ -666,6 +724,7 @@ function PhaseLive({canvas,frame}){
      figures.push({...self,z,beat})
     }
    }
+   if(berlin)barHUD(figures.length>0)
    for(const p of people)if(p.id!==myID)figures.push(remotePose(p,dt,berlin?beats[Berlin.hallAt(p)]:beat,cam))
   }else if(mode==='setup'){
    const narrow=innerWidth<=720

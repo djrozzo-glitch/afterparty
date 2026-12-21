@@ -8,7 +8,7 @@ This unofficial 3D reconstruction combines visitors’ recollections from differ
 
 Choose **Free roam** to start in the queue without a nickname or room. The site downloads the game and music. Solo play stays local and does not request microphone access. Imported MP3s and deck settings reset when you leave.
 
-Walk straight past Sven at the entrance. Bartenders work behind the counters at Säule, Eisbar, Panorama Bar, Klobar and Garten.
+Walk straight past Sven at the entrance. Bartenders work behind the counters at Säule, Eisbar, Panorama Bar, Klobar and Garten. Press **B** or tap **Order drink** at a counter. Pick water, mate or pils with **1–3**. Walk or dance with your cup and use **R** or **Sip** for each of three sips. Other guests in the room can see your cup. You can order again when it is empty.
 
 ### Find your way
 

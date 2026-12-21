@@ -8,7 +8,7 @@
 <title>Afterparty · Berghain · Berlin</title>
 <link rel="stylesheet" href="live.css?v=17">
 <link rel="stylesheet" href="mixer.css?v=17">
-<link rel="stylesheet" href="berlin.css?v=17"><link rel="stylesheet" href="techno.css?v=18">
+<link rel="stylesheet" href="berlin.css?v=17"><link rel="stylesheet" href="techno.css?v=19">
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -56,6 +56,37 @@
  <div id="floors" class="pane" hidden>
   <div class="bar"><h3>Go to floor</h3><div class="break"></div><button id="hideFloors" class="plain" aria-label="Close map"><svg><use href="#x"/></svg></button></div>
   <div id="destinations"></div>
+ </div>
+ <div id="barMenu" class="pane" role="dialog" aria-labelledby="barTitle" hidden>
+  <div class="bar"><h3 id="barTitle"></h3><div class="break"></div><button id="closeBar" class="plain" aria-label="Close bar"><svg><use href="#x"/></svg></button></div>
+  <p>What are you having?</p>
+  <div id="barList"></div>
+ </div>
+ <svg id="hand" hidden viewBox="0 0 310 290" aria-hidden="true">
+  <defs>
+   <linearGradient id="glass"><stop stop-color="#18132c"/><stop offset=".08" stop-color="#c1ccff" stop-opacity=".7"/><stop offset=".19" stop-color="#382037" stop-opacity=".45"/><stop offset=".57" stop-color="#130e23" stop-opacity=".82"/><stop offset=".87" stop-color="#714b88" stop-opacity=".25"/><stop offset="1" stop-color="#ff7059" stop-opacity=".82"/></linearGradient>
+   <linearGradient id="leather" x2=".28" y2="1"><stop stop-color="#664967"/><stop offset=".26" stop-color="#282335"/><stop offset=".72" stop-color="#100f1c"/><stop offset="1" stop-color="#090812"/></linearGradient>
+   <clipPath id="inside"><path d="M37 24H174L158 190Q104 210 54 190Z"/></clipPath>
+  </defs>
+  <path fill="url(#leather)" d="M310 237L214 126Q209 80 165 61L103 197L194 290H310Z"/>
+  <g clip-path="url(#inside)">
+   <rect id="liquid" x="30" y="36" width="150" height="180" fill="var(--drink)"/>
+   <path fill="url(#glass)" d="M28 20H188V200H28Z"/>
+   <path d="M51 31L65 178M158 50L148 164" stroke="#fff5" stroke-width="4"/>
+   <path d="M30 74Q98 99 180 72V116Q110 144 30 114Z" fill="#14111d"/>
+   <path d="M69 94v18m6-20v22m6-18v15m6-12v10m6-15v18" stroke="var(--drink)" stroke-width="3"/>
+   <text x="100" y="109" fill="#fff" font-size="12" font-weight="900">B / 01</text>
+  </g>
+  <ellipse cx="105" cy="24" rx="69" ry="17" fill="#271c32" stroke="#e0dfef" stroke-width="2"/>
+  <ellipse id="surface" cx="105" cy="27" rx="62" ry="12" fill="var(--drink)" opacity=".55"/>
+  <path d="M38 104Q65 105 73 125L67 138L50 138Q78 141 75 158L65 166Q83 169 78 187L55 194L28 176L18 128Z" fill="url(#leather)"/>
+  <path d="M235 174L198 126L141 106Q119 97 113 113Q104 136 153 149L167 176L151 198L207 249Z" fill="url(#leather)" stroke="#785677"/>
+  <path d="M186 242L239 179L316 219V294H208Z" fill="#100f1b"/>
+  <path d="M197 250L250 185" stroke="var(--drink)" stroke-width="5"/>
+ </svg>
+ <div id="barControls">
+  <button id="order" hidden>Order drink <kbd>B</kbd></button>
+  <button id="sip" hidden><span id="sipText"></span><kbd>R</kbd></button>
  </div>
  <div id="labels"></div>
  <div id="hudtop">
@@ -125,9 +156,9 @@
 </section>
 <div id="load" role="status"><b>BERGHAIN</b> Opening the club…</div>
 <template id="clientFiles">
-<script src="berlin.js?v=18"></script><script src="berlin-light.js?v=17"></script><script src="haven.js"></script>
-<script src="tracks.js?v=17"></script><script src="library.js?v=17"></script><script src="room.js?v=17"></script>
-<script src="sound.js?v=17"></script><script src="rig.js?v=18"></script><script src="sven.js?v=17"></script><script src="people.js?v=18"></script><script src="mixer.js?v=17"></script><script src="live.js?v=18"></script>
+<script src="berlin.js?v=19"></script><script src="berlin-light.js?v=17"></script><script src="haven.js"></script>
+<script src="tracks.js?v=17"></script><script src="library.js?v=17"></script><script src="room.js?v=19"></script>
+<script src="sound.js?v=17"></script><script src="rig.js?v=19"></script><script src="sven.js?v=17"></script><script src="people.js?v=19"></script><script src="mixer.js?v=17"></script><script src="live.js?v=19"></script>
 <script src="phase.js?v=18"></script>
 </template>
 <script>

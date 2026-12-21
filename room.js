@@ -171,6 +171,20 @@ const ClubRoom=(()=>{
    if(++link.count>85)return
    link.seen=t
    if(m.t==='ping'&&Number.isFinite(m.sent)){link.send({t:'pong',sent:m.sent,now:t});return}
+   if(ground.barAt&&(m.t==='order'||m.t==='sip')){
+    if(m.t==='order'){
+     if(!Number.isInteger(m.kind)||!ground.drinks[m.kind]||p.cup||!ground.barAt(p)){
+      link.send({t:'blocked',message:'Order at the counter with an empty hand.'});return
+     }
+     p.cup={kind:m.kind,left:3}
+    }else{
+     if(!p.cup||t-(link.lastSip??-Infinity)<650)return
+     link.lastSip=t
+     p.cup=p.cup.left>1?{...p.cup,left:p.cup.left-1}:null
+    }
+    // Solo sessions have no periodic pose broadcast.
+    changed=true;tick();return
+   }
    if(m.t==='slide'&&wc){
     const c=wc.nearDoor(p),k=c?.id
     if(!c||k!==m.id||typeof m.open!=='boolean'||m.open===doors[k]||t-lastSlide[k]<480)return

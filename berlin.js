@@ -279,8 +279,23 @@ const Berlin=(()=>{
  const props=assets=>assets.filter(a=>places[a.model]).map(a=>({...a,places:places[a.model]}))
  const lobby=(time,aspect)=>aspect<1?[-2,-46.8,-2.83,.06,.12]:
   [-10+.49*Math.cos(time*.073),-50.15,-2.81,.12+.008*Math.sin(time*.098),.185]
- Object.assign(ground,{spawn,wall,hallAt,wc})
- return {door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barStaff,guests,props,lobby}
+ // Guest side only. Measure across the counter separately from along it.
+ const drinks=[
+  ['Water','Sparkling mineral water','#55cfff'],
+  ['Mate','Cold yerba mate','#f18543'],
+  ['Pils','Pale lager','#ffcc44']
+ ]
+ function barAt({x,y,z}){
+  for(const [name,bx,by,bz] of barStaff){
+   if(Math.abs(z-bz)>.1)continue
+   const end=name==='Klobar'||name==='Garten'
+   const depth=end?by-y:bx-x,along=Math.abs(end?bx-x:by-y)
+   if(depth>.8&&depth<3.31&&along<=(end?1.5:2.86))return name
+  }
+  return null
+ }
+ Object.assign(ground,{spawn,wall,hallAt,wc,barAt,drinks})
+ return {door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,props,lobby}
 })()
 const Quest=Berlin
 if(typeof module!=='undefined')module.exports=Berlin

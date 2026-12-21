@@ -125,6 +125,54 @@ function clubPeople(g,program,bytes){
  g.bindVertexArray(null)
  const loc=(obj,name)=>g.getUniformLocation(obj,name)
  const uniforms=obj=>Object.fromEntries(['eye','rightV','upV','front','size'].map(n=>[n,loc(obj,n)]))
+ // A tapered cup stays upright at the right palm, including in the reflection.
+ const cup=typeof Berlin!=='undefined'&&program(`#version 300 es
+ `+project+`
+ uniform vec3 palm;
+ uniform int pass;
+ out vec2 uv;
+ void main(){
+  int i=gl_VertexID/2;
+  float a=float(i%25)*6.2831853/24.;
+  float t=i>=25?1.:float(gl_VertexID%2);
+  float r=i>=25&&gl_VertexID%2==1?0.:mix(.044,.058,t);
+  vec3 v=palm+vec3(r*cos(a),r*sin(a),.177*t-.067);
+  uv=vec2(a,t);
+  if(pass==1)v.z=-v.z;
+  gl_Position=project(v);
+ }`,`#version 300 es
+ precision highp float;
+ in vec2 uv;
+ uniform vec3 drink;
+ uniform float fillLevel;
+ out vec4 color;
+ void main(){
+  vec3 c=uv.y<fillLevel?drink:vec3(.39,.34,.47);
+  if(abs(uv.y-.54)<.098)c=vec3(.07,.06,.11);
+  if(uv.y>.946||uv.y<.03)c=vec3(.95,.9,1.);
+  color=vec4(c*(.76+.24*cos(uv.x*2.))+.18*pow(abs(sin(uv.x)),14.),1.);
+ }`)
+ const cupCam=cup&&uniforms(cup)
+ const cupLoc=cup&&['palm','pass','drink','fillLevel'].map(name=>loc(cup,name))
+ const palette=cup&&Berlin.drinks.map(([,,hex])=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255))
+ function drawCups(pass,w,h){
+  let ready=false
+  for(const a of visible){
+   const held=a.person.cup
+   if(!held||a.person.dj||!(a.passes&pass)||!palette[held.kind])continue
+   if(!ready){
+    g.useProgram(cup);perspective(cupCam,w,h);g.uniform1i(cupLoc[1],pass)
+    ready=true
+   }
+   const b=a.bones,j=11*16
+   const palm=k=>b[j+12+k]+.16*b[j+k]+.747*b[j+8+k]
+   g.uniform3f(cupLoc[0],palm(0),palm(1),palm(2))
+   g.uniform3f(cupLoc[2],...palette[held.kind])
+   g.uniform1f(cupLoc[3],held.left*.3)
+   g.drawArrays(g.TRIANGLE_STRIP,0,50)
+   g.drawArrays(g.TRIANGLE_STRIP,50,50)
+  }
+ }
  const cam=uniforms(p),shadowCam=uniforms(shadow)
  const poseLoc=loc(p,'bones[0]'),footLoc=loc(shadow,'foot[0]'),passLoc=loc(p,'pass'),tintLoc=loc(p,'tint'),timeLoc=loc(p,'clock'),beatLoc=loc(p,'pulse')
  const {sin,cos,hypot}=Math
@@ -194,6 +242,7 @@ function clubPeople(g,program,bytes){
    g.drawElements(g.TRIANGLES,mesh.count,g.UNSIGNED_SHORT,0)
   }
   g.bindVertexArray(null)
+  if(cup)drawCups(pass,w,h)
  }
  return {prepare,draw}
 }
