@@ -86,7 +86,7 @@ function clubPeople(g,program,bytes){
  void main(){color=vec4(.012,.006,.02,.69*max(0.,1.-dot(uv,uv)));}
  `)
  const meshes=[],view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
- if(view.getUint32(0)!==0x50483036)throw Error('Повреждены модели персонажей')
+ if(view.getUint32(0)!==0x50483036)throw Error('Character models are damaged')
  let offset=4
  for(let k=0;k<12;k++){
   const n=view.getUint32(offset,true),count=view.getUint32(offset+4,true);offset+=8
@@ -102,7 +102,7 @@ function clubPeople(g,program,bytes){
   g.bufferData(g.ELEMENT_ARRAY_BUFFER,bytes.subarray(offset,offset+count*2),g.STATIC_DRAW)
   offset+=count*2;meshes.push({vao,count})
  }
- if(offset!==bytes.length)throw Error('Модели загрузились не полностью')
+ if(offset!==bytes.length)throw Error('Character models did not finish loading')
  g.bindVertexArray(null)
  const loc=(obj,name)=>g.getUniformLocation(obj,name)
  const uniforms=obj=>Object.fromEntries(['eye','rightV','upV','front','size'].map(n=>[n,loc(obj,n)]))

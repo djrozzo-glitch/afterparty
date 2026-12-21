@@ -34,7 +34,7 @@ const ClubLibrary=(()=>{
     if(m.index!==Tracks.length||m.index>=initial+max||typeof m.name!=='string'||!Number.isInteger(m.size)||m.size<1||m.size>limit||!Number.isFinite(m.bpm)||m.bpm<50||m.bpm>240)throw Error()
     let resolve
     const pending=new Promise(done=>resolve=done)
-    Tracks.push({name:m.name.slice(0,55),artist:'В комнате',bpm:m.bpm,bytes:new Uint8Array(m.size),received:0,pending,resolve})
+    Tracks.push({name:m.name.slice(0,55),artist:'Room upload',bpm:m.bpm,bytes:new Uint8Array(m.size),received:0,pending,resolve})
     notify()
    }else if(m.t==='chunk'){
     const song=Tracks[index]
@@ -50,8 +50,8 @@ const ClubLibrary=(()=>{
   }
  }
  function add(name,bpm,bytes){
-  if(Tracks.length-initial>=max||!bytes.length||bytes.length>limit||!Number.isFinite(bpm)||bpm<50||bpm>240)throw Error('Проверь размер файла и BPM')
-  Tracks.push({name:name.slice(0,55),artist:'В комнате',bpm,bytes})
+  if(Tracks.length-initial>=max||!bytes.length||bytes.length>limit||!Number.isFinite(bpm)||bpm<50||bpm>240)throw Error('Check file size and BPM')
+  Tracks.push({name:name.slice(0,55),artist:'Room upload',bpm,bytes})
  }
  return {initial,limit,max,add,receiver,sender,clear:()=>Tracks.splice(initial)}
 })()

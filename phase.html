@@ -1,13 +1,14 @@
 <!doctype html>
-<html lang="ru"><head>
+<html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090812">
-<meta name="description" content="Виртуальный ночной клуб PHASE. Открой комнату для друзей, выходи на танцпол или сыграй сет на двух деках.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2313101c'/%3E%3Cpath d='M4 23 10 9M12 23 18 9M20 23 26 9' stroke='%23ff562b' stroke-width='5'/%3E%3C/svg%3E">
+<meta name="description" content="Virtual nightclub PHASE. Create a room for friends, hit the dance floor or play a two-deck set.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2313101c'/%3E%3Cpath d='M4 23 10 9M12 23 18 9M20 23 26 9' stroke='%23d4ff39' stroke-width='5'/%3E%3C/svg%3E">
 <title>Afterparty · PHASE Live</title>
-<link rel="stylesheet" href="live.css?v=8">
-<link rel="stylesheet" href="mixer.css?v=9">
+<link rel="stylesheet" href="live.css?v=17">
+<link rel="stylesheet" href="mixer.css?v=17">
+<link rel="stylesheet" href="techno.css?v=17">
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -24,96 +25,96 @@
  <symbol id="disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M6.5 12A5.5 5.5 0 0 1 12 6.5m5.5 5.5a5.5 5.5 0 0 1-5.5 5.5"/></symbol>
  <symbol id="group" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 5a3 3 0 0 1 0 6m2 3c3 1 4 3 4 6"/></symbol>
 </svg>
-<canvas id="view" aria-label="Клуб PHASE" tabindex="0"></canvas>
+<canvas id="view" aria-label="PHASE nightclub" tabindex="0"></canvas>
 <section id="lobby">
  <header><div class="brand"><svg viewBox="0 0 30 26"><path d="M1 22 9 4h5L6 22zm8 0 8-18h5l-8 18zm8 0 8-18h5l-8 18z"/></svg>PHASE</div><span class="live">LIVE</span>
- <div class="break"></div><a href="./">Berlin</a><a href="quest.html">Квест «После сета»</a></header>
+ <div class="break"></div><a href="./">Berlin</a><a href="quest.html">After the Set</a></header>
  <main id="hero">
-  <div class="over"><span class="spark"></span>02:00 &nbsp; / &nbsp; НОЧНОЙ КЛУБ</div>
+  <div class="over"><span class="spark"></span>02:00 &nbsp; / &nbsp; NIGHTCLUB</div>
   <h1>Afterparty<span>.</span></h1>
-  <p>Собери друзей на танцполе или сыграй свой сет.</p>
-  <div class="choices"><button class="hot" id="create"><svg><use href="#plus"/></svg>Создать комнату</button>
-   <button id="join"><svg><use href="#invite"/></svg>Войти по коду</button></div>
+  <p>Bring friends to the dance floor or play your own set.</p>
+  <div class="choices"><button class="hot" id="create"><svg><use href="#plus"/></svg>Create room</button>
+   <button id="join"><svg><use href="#invite"/></svg>Join with code</button></div>
  </main>
- <div id="floorline"><span>До 15 гостей &nbsp; · &nbsp; Без регистрации</span>
- <button id="listen"><svg><use href="#sound"/></svg><span>Послушать сет</span><i class="bars"></i></button></div>
+ <div id="floorline"><span>Up to 15 guests &nbsp; · &nbsp; No sign-up</span>
+ <button id="listen"><svg><use href="#sound"/></svg><span>Preview set</span><i class="bars"></i></button></div>
  <form hidden id="setup">
-  <button type="button" class="plain" id="cancel">Назад</button>
-  <h2 id="door">Новая комната</h2>
-  <label for="nick">Твой ник</label><input id="nick" placeholder="Например, Rozzo" autocomplete="nickname" maxlength="18">
-  <div id="codeBox" hidden><label for="code">Код или ссылка</label><input id="code" placeholder="Код комнаты" autocapitalize="characters" autocomplete="off" spellcheck="false"></div>
-  <label>Образ <span id="styleName"></span></label><div id="looks" role="group" aria-label="Выбор образа"></div>
-  <button id="enter" class="hot" type="submit">Открыть клуб</button>
+  <button type="button" class="plain" id="cancel">Back</button>
+  <h2 id="door">New room</h2>
+  <label for="nick">Your name</label><input id="nick" placeholder="e.g. Rozzo" autocomplete="nickname" maxlength="18">
+  <div id="codeBox" hidden><label for="code">Code or link</label><input id="code" placeholder="Room code" autocapitalize="characters" autocomplete="off" spellcheck="false"></div>
+  <label>Look <span id="styleName"></span></label><div id="looks" role="group" aria-label="Choose your look"></div>
+  <button id="enter" class="hot" type="submit">Open room</button>
   <small id="policy"></small><div id="error" role="alert"></div>
  </form>
 </section>
 <section hidden id="session">
  <div id="labels"></div>
  <div id="hudtop">
-  <button id="share" title="Пригласить друзей"><svg><use href="#invite"/></svg><span id="roomID"></span></button>
-  <button id="who" aria-label="Список гостей"><svg><use href="#group"/></svg><span id="count"></span></button>
+  <button id="share" title="Invite friends"><svg><use href="#invite"/></svg><span id="roomID"></span></button>
+  <button id="who" aria-label="Guest list"><svg><use href="#group"/></svg><span id="count"></span></button>
   <div class="break"></div>
-  <button id="library" aria-label="Музыка комнаты" title="Музыка комнаты"><svg><use href="#disc"/></svg><span>Треки</span></button>
-  <button id="volume" aria-label="Выключить звук"><svg><use href="#sound"/></svg></button>
-  <button id="voiceBtn" aria-label="Голосовой чат" title="Голосовой чат · V" aria-controls="voicePanel" aria-expanded="false"><svg><use href="#micOff"/></svg></button>
-  <button id="showChat" aria-label="Чат"><svg><use href="#chat"/></svg></button>
-  <button id="quit" aria-label="Выйти из клуба"><svg><use href="#exit"/></svg></button>
+  <button id="library" aria-label="Room tracks" title="Room tracks"><svg><use href="#disc"/></svg><span>Tracks</span></button>
+  <button id="volume" aria-label="Mute audio"><svg><use href="#sound"/></svg></button>
+  <button id="voiceBtn" aria-label="Voice chat" title="Voice chat · V" aria-controls="voicePanel" aria-expanded="false"><svg><use href="#micOff"/></svg></button>
+  <button id="showChat" aria-label="Chat"><svg><use href="#chat"/></svg></button>
+  <button id="quit" aria-label="Leave club"><svg><use href="#exit"/></svg></button>
  </div>
- <div id="inviteBox" class="pane" hidden><b>Пригласить друзей</b><input readonly aria-label="Ссылка на комнату" id="roomLink"><button class="hot" id="copy">Копировать ссылку</button><small id="network"></small></div>
+ <div id="inviteBox" class="pane" hidden><b>Invite friends</b><input readonly aria-label="Room link" id="roomLink"><button class="hot" id="copy">Copy link</button><small id="network"></small></div>
  <div id="roster" class="pane" hidden></div>
- <section id="voicePanel" class="pane" hidden aria-label="Разговор рядом">
-  <div class="bar"><b>Разговор рядом</b><button class="plain" id="closeVoice" aria-label="Закрыть голосовой чат"><svg><use href="#x"/></svg></button></div>
-  <small>Голос слышен в радиусе 7 м. Подойди ближе, чтобы слышать лучше. Для разговора надень наушники.</small>
-  <button id="micToggle" class="hot" aria-pressed="false"><svg><use href="#micIcon"/></svg><span>Включить микрофон</span></button>
-  <small id="micStatus" role="status">Ты только слушаешь</small>
-  <div class="bar"><label for="voiceLevel">Громкость голосов</label><output id="voicePercent" for="voiceLevel">85%</output></div>
+ <section id="voicePanel" class="pane" hidden aria-label="Proximity chat">
+  <div class="bar"><b>Proximity chat</b><button class="plain" id="closeVoice" aria-label="Close voice chat"><svg><use href="#x"/></svg></button></div>
+  <small>Voices carry up to 7 m. Move closer to hear people better. Use headphones when talking.</small>
+  <button id="micToggle" class="hot" aria-pressed="false"><svg><use href="#micIcon"/></svg><span>Enable mic</span></button>
+  <small id="micStatus" role="status">Listening only</small>
+  <div class="bar"><label for="voiceLevel">Voice volume</label><output id="voicePercent" for="voiceLevel">85%</output></div>
   <input id="voiceLevel" type="range" min="0" max="100" value="85">
   <div id="neighbors"></div>
  </section>
  <div id="songs" class="pane" hidden>
-   <div class="bar"><b>Музыка комнаты</b><button class="plain" id="closeSongs" aria-label="Закрыть треки"><svg><use href="#x"/></svg></button></div>
+   <div class="bar"><b>Room tracks</b><button class="plain" id="closeSongs" aria-label="Close tracks"><svg><use href="#x"/></svg></button></div>
    <div id="catalog"></div>
    <form id="import">
-    <small>Гости получат копию MP3 через прямое соединение. Выбирай только музыку, которой можешь делиться. До 3 файлов по 12 МБ, каждый до 6 минут.</small>
-    <input id="mp3" aria-label="Файл MP3" required type="file" accept=".mp3,audio/mpeg">
-    <div class="bar"><label for="tempo">BPM</label><input id="tempo" type="number" step=".1" value="124" required min="50" max="240"><button class="hot" id="addSong">Добавить в зал</button></div>
+    <small>Guests receive a copy of the MP3 over a direct connection. Only share music you have permission to share. Up to 3 files of 12 MB each, up to 6 minutes.</small>
+    <input id="mp3" aria-label="MP3 file" required type="file" accept=".mp3,audio/mpeg">
+    <div class="bar"><label for="tempo">BPM</label><input id="tempo" type="number" step=".1" value="124" required min="50" max="240"><button class="hot" id="addSong">Add to room</button></div>
     <small id="fileStatus" role="status"></small>
    </form>
-   <small id="guestHelp">Организатор может добавить свои MP3. За пультом они появятся в списке каждой деки.</small>
+   <small id="guestHelp">The host can add MP3s. Look for them in the track list on either deck.</small>
  </div>
  <div id="chatPanel" class="pane" hidden>
-  <div class="bar"><b>Чат комнаты</b><button class="plain" id="closeChat" aria-label="Закрыть чат"><svg><use href="#x"/></svg></button></div>
+  <div class="bar"><b>Room chat</b><button class="plain" id="closeChat" aria-label="Close chat"><svg><use href="#x"/></svg></button></div>
   <div id="messages" role="log"></div>
-  <form id="post"><input id="say" placeholder="Напиши в чат…" aria-label="Сообщение" maxlength="180" autocomplete="off"><button type="submit" class="hot">Отправить</button></form>
+  <form id="post"><input id="say" placeholder="Say something…" aria-label="Message" maxlength="180" autocomplete="off"><button type="submit" class="hot">Send</button></form>
  </div>
  <div id="msg" role="status" hidden></div>
- <div id="dances" role="group" aria-label="Выбрать танец" hidden></div>
+ <div id="dances" role="group" aria-label="Choose a dance" hidden></div>
  <div id="hudbottom">
   <div id="now"><i class="bars"></i><div><b id="track"></b><span id="artist"></span></div></div>
-  <div id="actions"><button id="move"><svg><use href="#dance"/></svg><span>Танцевать</span><kbd>Space</kbd></button>
-   <button id="booth"><svg><use href="#disc"/></svg><span>К пульту</span><kbd>E</kbd></button>
+  <div id="actions"><button id="move"><svg><use href="#dance"/></svg><span>Dance</span><kbd>Space</kbd></button>
+   <button id="booth"><svg><use href="#disc"/></svg><span>DJ booth</span><kbd>E</kbd></button>
   </div>
-  <div id="instructions"><span>WASD · Ходьба &nbsp; V · Голос</span><span>Зажми мышь для обзора</span></div>
+  <div id="instructions"><span>WASD · Move &nbsp; V · Voice</span><span>Drag to look around</span></div>
  </div>
- <section id="mixer" class="pane" hidden aria-label="Диджейский пульт">
+ <section id="mixer" class="pane" hidden aria-label="DJ controller">
   <div class="boothBar">
    <span class="air">LIVE</span><strong id="djName"></strong><small id="line"></small>
-   <button id="give">Завершить сет</button>
-   <button id="fold" aria-label="Свернуть пульт" title="Свернуть пульт · E"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
+   <button id="give">End set</button>
+   <button id="fold" aria-label="Minimize controller" title="Minimize controller · E"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
   </div>
   <div id="decks">
    <div id="channels">
     <strong class="make"><svg viewBox="0 0 30 26"><path d="M1 22 9 4h5L6 22zm8 0 8-18h5l-8 18zm8 0 8-18h5l-8 18z"/></svg>PHASE</strong>
     <div id="tone"></div>
     <div id="levels"></div>
-    <div class="cross"><b>A</b><label class="rail" title="Кроссфейдер"><i></i><input id="fade" aria-label="Кроссфейдер" type="range" min="0" max="1" step=".01"></label><b>B</b></div>
+    <div class="cross"><b>A</b><label class="rail" title="Crossfader"><i></i><input id="fade" aria-label="Crossfader" type="range" min="0" max="1" step=".01"></label><b>B</b></div>
    </div>
   </div>
  </section>
- <div id="confirm" class="pane" hidden><h3 id="exitHead"></h3><p id="exitInfo"></p><div class="choices"><button id="stay">Остаться</button><button id="leave" class="hot">Выйти</button></div></div>
+ <div id="confirm" class="pane" hidden><h3 id="exitHead"></h3><p id="exitInfo"></p><div class="choices"><button id="stay">Stay</button><button id="leave" class="hot">Leave</button></div></div>
 </section>
-<div id="load" role="status"><b>PHASE</b> Открываем клуб…</div>
-<script src="quest.js?v=10"></script><script src="haven.js"></script>
-<script src="peer.min.js"></script><script src="tracks.js?v=16"></script><script src="library.js?v=5"></script><script src="room.js?v=16"></script>
-<script src="sound.js?v=16"></script><script src="voice.js?v=12"></script><script src="rig.js?v=7"></script><script src="people.js?v=12"></script><script src="mixer.js?v=8"></script><script src="live.js?v=16"></script>
-<script src="phase.js?v=12"></script></body></html>
+<div id="load" role="status"><b>PHASE</b> Opening the club…</div>
+<script src="quest.js?v=17"></script><script src="haven.js"></script>
+<script src="peer.min.js"></script><script src="tracks.js?v=17"></script><script src="library.js?v=17"></script><script src="room.js?v=17"></script>
+<script src="sound.js?v=17"></script><script src="voice.js?v=17"></script><script src="rig.js?v=17"></script><script src="people.js?v=17"></script><script src="mixer.js?v=17"></script><script src="live.js?v=17"></script>
+<script src="phase.js?v=17"></script></body></html>

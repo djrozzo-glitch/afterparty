@@ -169,14 +169,14 @@ const Berlin=(()=>{
   return Math.hypot(a-X,b-Y)<.0001
  }
  const stops=[
-  ['Hof','Очередь и вход',0,-30.5,-5,0,.24],
-  ['Garderobe','Гардероб и лестница в зал',0,-16.6,-5,0,.12],
-  ['Säule','Нижний бар между колоннами',4.79,-9.6,-5,.73,0],
-  ['Berghain','Главный танцпол',0,-.53,0,0,.19],
-  ['Eisbar','Справа от танцпола',12.23,-4.74,0,.16,.03],
-  ['Panorama Bar','Лестница в левом дальнем углу у входа',-12.31,1.64,4,-.92,.1],
-  ['Garten','По коридору напротив гардероба',29.6,-14,-5,0,.12],
-  ...rooms.map((r,i)=>['WC · '+r.name,['За Klobar, у лестницы в Panorama Bar','У второй лестницы, со стороны фасада','В глубине зала, за стойкой Säule'][i],
+  ['Hof','Queue and entrance',0,-30.5,-5,0,.24],
+  ['Garderobe','Coat check and main stairs',0,-16.6,-5,0,.12],
+  ['Säule','Lower bar between the columns',4.79,-9.6,-5,.73,0],
+  ['Berghain','Main dance floor',0,-.53,0,0,.19],
+  ['Eisbar','Right of the dance floor',12.23,-4.74,0,.16,.03],
+  ['Panorama Bar','Stairs in the far left corner by the entrance',-12.31,1.64,4,-.92,.1],
+  ['Garten','Down the corridor opposite coat check',29.6,-14,-5,0,.12],
+  ...rooms.map((r,i)=>['WC · '+r.name,['Behind Klobar, by the stairs to Panorama Bar','By the second staircase, facing the street','Behind the bar at the back of Säule'][i],
    cubicles[r.first+1].x,r.y-2.03*r.s,r.z,r.s<0?0:Math.PI,-.105])
  ]
  function zone(x,y,z){

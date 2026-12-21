@@ -2,14 +2,14 @@
 const Quest = (() => {
  const limit = 180000
  const items = [
-  {name:'Наушники',pos:[4.76,-5.54,1.34],hint:'На чёрном кофре у выхода из туалета.',line:'Наушники целы. Левое ухо опять скрипит.',icon:'M3 14v-2a9 9 0 0 1 18 0v2M3 14a2 2 0 0 1 2-2h3v9H5a2 2 0 0 1-2-2zm18 0a2 2 0 0 0-2-2h-3v9h3a2 2 0 0 0 2-2z'},
-  {name:'Телефон',pos:[6.67,.57,1.28],hint:'На стойке бара под балконом.',line:'17 пропущенных. Такси давно уехало.',icon:'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M10 18h4M10 5h4'},
-  {name:'Флешка',pos:[0,8.805,1.83],hint:'На краю пульта. Подойди со стороны танцпола.',line:'Единственная копия вчерашнего сета. Выдохнул.',icon:'M3 8h12v9H3zM15 10h6v5h-6M6 11v3m3-3v3'},
-  {name:'Ключи',pos:[-5.36,4.67,.943],hint:'На кофре у окон, слева от сцены.',line:'Ключи от дома. Можно не ночевать в клубе.',icon:'M13.5 13.5a6.5 6.5 0 1 0-3-3L2 19v3h5v-3h3v-2zM15 7a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0'},
-  {name:'Пластинка',pos:[-4.3,-17.965,.618],hint:'На дальнем диване в лаунже, под граффити.',line:'Первый пресс. Хорошо, что никто не сел.',icon:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5.5 12q.4-5.4 6.5-6.5M18.5 12q-.4 5.4-6.5 6.5'},
-  {name:'Очки',pos:[6.12,2.053,4.88],hint:'На полке у перил балкона. Лестница рядом с WC.',line:'Теперь можно смотреть в сторону рассвета.',icon:'M2 11h8v3a4 4 0 0 1-8 0zm12 0h8v3a4 4 0 0 1-8 0zM10 12h4M2 11l3-6h2m15 6-3-6h-2'}
+  {name:'Headphones',pos:[4.76,-5.54,1.34],hint:'On the black flight case outside the restroom.',line:'Headphones intact. The left earcup still squeaks.',icon:'M3 14v-2a9 9 0 0 1 18 0v2M3 14a2 2 0 0 1 2-2h3v9H5a2 2 0 0 1-2-2zm18 0a2 2 0 0 0-2-2h-3v9h3a2 2 0 0 0 2-2z'},
+  {name:'Phone',pos:[6.67,.57,1.28],hint:'On the bar under the balcony.',line:'17 missed calls. Your taxi is long gone.',icon:'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M10 18h4M10 5h4'},
+  {name:'USB drive',pos:[0,8.805,1.83],hint:'At the edge of the booth. Approach from the dance floor.',line:'The only copy of last night’s set. Phew.',icon:'M3 8h12v9H3zM15 10h6v5h-6M6 11v3m3-3v3'},
+  {name:'Keys',pos:[-5.36,4.67,.943],hint:'On a flight case near the windows, left of the stage.',line:'House keys. You won’t be sleeping here tonight.',icon:'M13.5 13.5a6.5 6.5 0 1 0-3-3L2 19v3h5v-3h3v-2zM15 7a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0'},
+  {name:'Record',pos:[-4.3,-17.965,.618],hint:'On the far sofa beneath the graffiti in the lounge.',line:'First pressing. Lucky nobody sat on it.',icon:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5.5 12q.4-5.4 6.5-6.5M18.5 12q-.4 5.4-6.5 6.5'},
+  {name:'Sunglasses',pos:[6.12,2.053,4.88],hint:'On the shelf by the balcony railing. The stairs are next to WC.',line:'Ready to face the sunrise.',icon:'M2 11h8v3a4 4 0 0 1-8 0zm12 0h8v3a4 4 0 0 1-8 0zM10 12h4M2 11l3-6h2m15 6-3-6h-2'}
  ]
- const exit={name:'Выход',pos:[0,-11.48,1.55],hint:'Двойная дверь под зелёной лампой между WC и лаунжем.',icon:'M13 21H4V3h9M10 12h12m-5-5 5 5-5 5'}
+ const exit={name:'Exit',pos:[0,-11.48,1.55],hint:'Double doors beneath the green light between the WC and the lounge.',icon:'M13 21H4V3h9M10 12h12m-5-5 5 5-5 5'}
  const all=[...items,exit]
  const count=items.length
  const obstacles=[

@@ -111,7 +111,7 @@ input[type=range]::-moz-range-thumb{background:var(--color,#fff);border:none;bor
  h1{font-size:min(18vw,100px)}
  #hero .choices{flex-direction:column;align-items:stretch;gap:10px}
  #floorline{padding-top:10px;margin-top:26px}
- #listen .bars{display:none}#listen span{font-size:0}#listen span:after{font-size:13px;content:'Музыка'}
+ #listen .bars{display:none}#listen span{font-size:0}#listen span:after{font-size:13px;content:'Music'}
  #lobby.setup{padding-top:74px;background:linear-gradient(0deg,#070512fa 5%,#0b0615f0 45%,transparent 86%);justify-content:flex-end}
  #setup{margin:0 auto;width:100%;max-height:calc(100dvh - 106px)}
  #setup h2{font-size:32px;margin:0 0 13px}

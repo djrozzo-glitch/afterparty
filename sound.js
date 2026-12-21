@@ -38,7 +38,7 @@ function clubAudio(report){
     chains.push({gain,eq,low,high,level,samples:new Float32Array(level.fftSize)})
    }
   }
-  ac.resume().catch(()=>report('Коснись значка звука, чтобы включить музыку'))
+  ac.resume().catch(()=>report('Tap the speaker icon to start the music'))
  }
  function ready(i){
   if(!cache.has(i)){
@@ -59,7 +59,7 @@ function clubAudio(report){
       return peak
      })
      mixes.forEach(apply)
-    }).catch(()=>{if(cache.get(i)!==entry)return;cache.delete(i);report('Не удалось загрузить «'+t.name+'». Выбери трек ещё раз.')})
+    }).catch(()=>{if(cache.get(i)!==entry)return;cache.delete(i);report('Could not load “'+t.name+'”. Select the track again.')})
   }
   return cache.get(i)
  }

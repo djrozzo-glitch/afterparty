@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i), c=$('view'),g=c.getContext('webgl2',{alpha:false,antialias:false});
 async function boot(){
 const berlin=typeof Berlin!=='undefined'
-if(!g)throw Error('Для прогулки нужен браузер с WebGL 2')
+if(!g)throw Error('This experience requires a browser with WebGL 2')
 const vs=`#version 300 es
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
@@ -329,7 +329,7 @@ async function retryFile(path,load){
  try{return await load(path)}
  catch(first){
   const next=path+(path.includes('?')?'&':'?')+'retry=1'
-  try{return await load(next)}catch{throw Error('Проверь соединение и обнови страницу. Файл '+path)}
+  try{return await load(next)}catch{throw Error('Check your connection and refresh. File '+path)}
  }
 }
 function picture(path){
@@ -342,9 +342,9 @@ function picture(path){
 }
 async function unpack(name,unit=42){
  const response=await fetch(name)
- if(!response.ok)throw Error('Не удалось загрузить '+name)
+ if(!response.ok)throw Error('Could not load '+name)
  const bytes=new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
- if(!bytes.length||bytes.length%unit)throw Error('Повреждена модель '+name)
+ if(!bytes.length||bytes.length%unit)throw Error('Damaged model '+name)
  return bytes
 }
 const night=typeof PhaseLive!=='undefined'
@@ -514,7 +514,7 @@ const Q=Quest
 const touch=matchMedia('(pointer:coarse)').matches
 const homeText=$('story').textContent
 const touchHelp=$('mobile').textContent
-const stateTitle={home:'После сета',tour:'Прогулка',pause:'Пауза',won:'Успел',lost:'Не успел'}
+const stateTitle={home:'After the Set',tour:'Free roam',pause:'Paused',won:'You made it',lost:'Time’s up'}
 const touches=new Map()
 let joy=[0,0],screen='home',noticeUntil=0,guideId=-1,near=-1,previousSecond=-1
 let guided=false,stepAt=0
@@ -572,7 +572,7 @@ function aimGuide(){
  $('guide').hidden=!guided
  $('hint').classList.toggle('on',guided)
  $('hint').setAttribute('aria-pressed',String(guided))
- $('hint').querySelector('span').textContent=guided?'Скрыть':'Подсказка'
+ $('hint').querySelector('span').textContent=guided?'Hide':'Hint'
  if(guided)$('detail').textContent=Q.all[guideId].hint
 }
 function toggleHint(){
@@ -614,8 +614,8 @@ function update(now){
   previousSecond=seconds;dirty=true
   $('time').textContent=clockText(seconds)
   $('timer').classList.toggle('urgent',seconds<=30)
-  if(seconds===60){corridor();message('Из-за двери доносится грохот тележки. Осталась минута.')}
-  if(seconds===30){corridor(true);message('В замке повернулся ключ. Полминуты!')}
+  if(seconds===60){corridor();message('A cart rattles behind the door. One minute left.')}
+  if(seconds===30){corridor(true);message('A key turns in the lock. Thirty seconds!')}
   if(seconds<=10)notes([seconds>3?540:820],.1)
  }
  $('progress').style.transform='scaleX('+(remaining/Q.limit)+')'
@@ -623,12 +623,12 @@ function update(now){
  if(next!==near){
   near=next
   $('action').hidden=near<0
-  if(near>=0)$('action').querySelector('span').textContent=near===Q.count?'Выйти из клуба':Q.items[near].name+' · взять'
+  if(near>=0)$('action').querySelector('span').textContent=near===Q.count?'Leave club':Q.items[near].name+' · pick up'
  }
  if(guided){
   const dir=Q.direction(guideId,x,y,floorZ)
   $('arrow').style.transform='rotate('+(dir.angle-yaw)+'rad)'
-  $('destination').textContent=Q.all[guideId].name+(dir.distance>0?' · '+dir.distance+' м':' · рядом')
+  $('destination').textContent=Q.all[guideId].name+(dir.distance>0?' · '+dir.distance+' m':' · nearby')
  }
  if(now>noticeUntil)$('notice').hidden=true
  placePins()
@@ -638,14 +638,14 @@ function interact(){
  const now=performance.now(),i=job.collect(x,y,now)
  if(job.tick(now)){finish(now);return}
  if(i<0){
-  if(Q.canReach(Q.count,x,y))message('Сначала забери вещи. Осталось собрать '+(Q.count-job.found.size)+'.')
-  else message(touch?'Подойди к значку ближе. Нужна помощь? Нажми «Подсказка».':'Подойди к значку ближе. H покажет дорогу.',2.2)
+  if(Q.canReach(Q.count,x,y))message('Get your things first. Items left '+(Q.count-job.found.size)+'.')
+  else message(touch?'Move closer to the marker. Need help? Tap Hint.':'Move closer to the marker. H shows the way.',2.2)
   return
  }
  dirty=true;list()
  notes([391.995,493.88,587.33+job.found.size*27],.11)
  if(job.found.size===Q.count){
-  message('Всё в сумке! К выходу между WC и лаунжем.',4)
+  message('Got everything! Exit between the WC and the lounge.',4)
   guided=true
  }else message(Q.items[i].line)
  aimGuide();update(now)
@@ -659,14 +659,14 @@ function release(){
 }
 function menu(next,caption,story,meta=''){
  screen=next
- $('mobile').textContent=next==='tour'?'Веди пальцем слева, чтобы идти, справа — чтобы осмотреться.':touchHelp
+ $('mobile').textContent=next==='tour'?'Drag on the left to walk and on the right to look around.':touchHelp
  $('title').textContent=stateTitle[screen]
  $('eyebrow').textContent=caption
  $('story').textContent=story
  $('meta').hidden=!meta;$('meta').textContent=meta
- $('go').textContent=next==='home'?'Начать квест':next==='pause'||next==='tour'?'Продолжить':'Ещё раз'
+ $('go').textContent=next==='home'?'Start quest':next==='pause'||next==='tour'?'Resume':'Play again'
  $('walk').hidden=next!=='home'&&next!=='pause'
- $('walk').textContent=next==='pause'?'Начать заново':'Свободная прогулка'
+ $('walk').textContent=next==='pause'?'Restart':'Free roam'
  $('back').hidden=next==='home'
  $('spots').hidden=next!=='tour'
  document.querySelectorAll('.gameKeys').forEach(el=>el.hidden=next==='tour')
@@ -689,11 +689,11 @@ function finish(now){
    localStorage.setItem('phase-fastest-1',String(best))
   }catch{}
   notes([392,494,587,784,988],.2)
-  menu('won','06:'+String(47+Math.min(2,Math.floor(spent/60))).padStart(2,'0')+'   /   6 ИЗ 6','Дверь захлопнулась за спиной. Уборщицы заходят со двора, а ты уже на улице. Даже пластинка цела.','ВРЕМЯ '+clockText(spent)+'  ·  РЕКОРД '+clockText(best))
+  menu('won','06:'+String(47+Math.min(2,Math.floor(spent/60))).padStart(2,'0')+'   /   6 OF 6','The door shuts behind you as the cleaners arrive. You made it out. Even the record is intact.','TIME '+clockText(spent)+'  ·  BEST '+clockText(best))
  }else{
   corridor(true);notes([293,220,146,110],.27)
   const missing=Q.items.filter((_,i)=>!job.found.has(i)).map(v=>v.name.toLowerCase())
-  menu('lost','06:50   /   УБОРКА',missing.length?'«Молодой человек, мы уже моем пол!» Забыл забрать '+missing.map(v=>v==='флешка'?'флешку':v==='пластинка'?'пластинку':v).join(', ')+'.':'Все вещи в сумке, но дверь уже открылась. Придётся помогать со стаканчиками.','СОБРАНО '+job.found.size+' / 6')
+  menu('lost','06:50   /   CLEANING',missing.length?'“We’re already mopping!” You left behind '+missing.join(', ')+'.':'You packed everything, but the cleaners are here. Time to help with those cups.','COLLECTED '+job.found.size+' / 6')
  }
 }
 function enter(){
@@ -719,7 +719,7 @@ function begin(){
  $('bag').setAttribute('aria-expanded',String(!$('items').hidden))
  enter()
  notes([523,392],.27)
- message('Вышел на минуту… А где все?',3.1)
+ message('You stepped out for a minute… Where is everyone?',3.1)
 }
 function stop(){
  if(!playing)return
@@ -729,13 +729,13 @@ function stop(){
  release()
  if(job){
   const done=job.found.size===Q.count
-  menu('pause','06:'+String(47+Math.floor((Q.limit-job.remaining(now))/60000))+'   /   ПОСЛЕ СЕТА',done?Q.exit.hint:'Подойди к значку и забери вещь. Если заблудишься, включи подсказку. Время на паузе.','ДО УБОРКИ '+clockText(Math.ceil(job.remaining(now)/1000))+'  ·  СОБРАНО '+job.found.size+' / 6')
- }else menu('tour','PHASE   /   БЕЗ ТАЙМЕРА','Выбери место или продолжай с той же точки. Клавиши 1–6 переключают ракурсы.')
+  menu('pause','06:'+String(47+Math.floor((Q.limit-job.remaining(now))/60000))+'   /   AFTER THE SET',done?Q.exit.hint:'Walk up to a marker to collect an item. Use Hint if you get lost. The clock is paused.','UNTIL CLEANUP '+clockText(Math.ceil(job.remaining(now)/1000))+'  ·  COLLECTED '+job.found.size+' / 6')
+ }else menu('tour','PHASE   /   NO TIMER','Pick a spot or resume where you left off. Keys 1–6 switch views.')
 }
 function toggleSound(){
  sound=!sound;volume()
  $('sound').classList.toggle('muted',!sound)
- $('sound').setAttribute('aria-label',sound?'Выключить звук':'Включить звук')
+ $('sound').setAttribute('aria-label',sound?'Mute audio':'Unmute audio')
  if(sound&&playing&&!ac)audio()
 }
 $('sound').onclick=toggleSound
@@ -822,4 +822,4 @@ resize();render();dirty=false
 $('load').classList.add('ready');$('load').setAttribute('aria-hidden','true')
 requestAnimationFrame(tick)
 }
-boot().catch(err=>{console.error(err);$('load').textContent='Не удалось загрузить зал. '+err.message})
+boot().catch(err=>{console.error(err);$('load').textContent='Could not load the club. '+err.message})

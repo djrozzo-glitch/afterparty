@@ -4,7 +4,7 @@ function clubDoor(g,program,bytes,image){
  const [vertices,indices,bones,frames]=[4,8,12,16].map(i=>v.getUint32(i,true))
  const seconds=v.getFloat32(20,true),base=v.getFloat32(24,true)
  const stride=22,first=28+bones*frames*64,last=first+stride*vertices
- if(v.getUint32(0)!==0x53564e31||!bones||bones>32||!frames||!(seconds>0)||last+indices*2!==bytes.length)throw Error('Повреждена модель у входа')
+ if(v.getUint32(0)!==0x53564e31||!bones||bones>32||!frames||!(seconds>0)||last+indices*2!==bytes.length)throw Error('The entrance model is damaged')
  const transforms=new Float32Array(bytes.buffer,bytes.byteOffset+28,bones*frames*16)
  const pose=new Float32Array(bones*16)
  const p=program(`#version 300 es

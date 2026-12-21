@@ -141,14 +141,14 @@ const ClubVoice=(()=>{
     const audio=stream.getAudioTracks()[0]
     if(!audio||audio.readyState==='ended')throw Error()
     local={stream,meter:meter(stream)}
-    audio.addEventListener('ended',()=>{if(local?.stream===stream)off('Микрофон отключён устройством.')})
+    audio.addEventListener('ended',()=>{if(local?.stream===stream)off('Your device disconnected the microphone.')})
     session.send({t:'mic',on:true})
    }catch(e){
     if(stream)stopTracks(stream)
     if(token!==serial||closed)return
     local=null
-    problem=e.name==='NotAllowedError'?'Браузер не разрешил доступ. Проверь настройки микрофона для сайта.':
-     e.name==='NotFoundError'?'Микрофон не найден. Подключи его и попробуй снова.':'Не удалось включить микрофон. Проверь устройство и разрешения сайта.'
+    problem=e.name==='NotAllowedError'?'Access denied. Check microphone permissions for this site.':
+     e.name==='NotFoundError'?'No microphone found. Connect one and try again.':'Could not enable the mic. Check your device and site permissions.'
    }
    pending=false;tick()
   }
@@ -158,7 +158,7 @@ const ClubVoice=(()=>{
    level(v,m){volume=v;muted=m;master.gain.setTargetAtTime(muted?0:volume,ac.currentTime,.025)},
    toggle(){if(local||pending)off();else return enable()},
    block(n){if(blocked.has(n))blocked.delete(n);else blocked.add(n);tick()},
-   hide(){if(local||pending)off('Микрофон выключен при смене вкладки.')},
+   hide(){if(local||pending)off('Mic muted when you switched tabs.')},
    stop(){
     if(closed)return
     closed=true;clearInterval(timer);peer.off('call',incoming);off()

@@ -1,6 +1,6 @@
 function PhaseLive({canvas,frame}){
  const {sin,cos,PI}=Math,wall=()=>performance.now()
- const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a'],styles=['Бомбер','Деним','Ультрафиолет','Мята','Песок','Фуксия']
+ const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a'],styles=['Bomber','Denim','Ultraviolet','Mint','Sand','Fuchsia']
  const berlin=typeof Berlin!=='undefined'
  const guest=()=>({x:0,y:-9.75,z:0,yaw:0,pitch:.055,dance:0,walk:false,stride:0})
  let cameraFloor=0
@@ -13,17 +13,17 @@ function PhaseLive({canvas,frame}){
  const stageOf=id=>stages.findIndex(s=>s.dj===id||s.queue.includes(id))
  const atDesk=id=>stages.some(s=>s.dj===id)
  let orbit=0,returnSpot=null,boothRequestedUntil=0
- const moves=['Танцевать','Грув','Руки вверх','Два шага','Шаффл','Волна']
+ const moves=['Dance','Groove','Hands up','Two-step','Shuffle','Wave']
  for(const [i,title] of moves.entries()){
   const b=document.createElement('button')
-  b.textContent=i?title:'Стоп';b.title=i?String(i)+' · '+title:'Остановить танец'
+  b.textContent=i?title:'Stop';b.title=i?String(i)+' · '+title:'Stop dancing'
   b.onclick=()=>dance(i)
   $('dances').append(b)
  }
  const send=m=>session?.send(berlin&&['mix','release','booth'].includes(m.t)?{...m,hall}:m)
  const now=()=>session?.time()??wall()
  const sound=clubAudio(toast),mixer=clubMixer(sound,send)
- const label=p=>p?.name||'Гость'
+ const label=p=>p?.name||'Guest'
  const find=id=>people.find(p=>p.id===id)
  function toast(s,duration=3200){
   $('msg').hidden=false;$('msg').textContent=s
@@ -53,15 +53,15 @@ function PhaseLive({canvas,frame}){
    sound.set({decks:[{...d,on:true,track:0},{...d,on:false,track:1}],fade:0})
   }else sound.stop()
   $('listen').classList.toggle('on',preview);sym('listen',preview?'silent':'sound')
-  $('listen').querySelector('span').textContent=preview?'Остановить сет':'Послушать сет'
+  $('listen').querySelector('span').textContent=preview?'Stop preview':'Preview set'
  }
  $('listen').onclick=togglePreview
  function menu(create,code=''){
   isHost=create;mode='setup'
   $('setup').hidden=false;$('lobby').classList.add('setup');$('codeBox').hidden=create
-  $('door').textContent=create?'Новая комната':'Вход в клуб'
-  $('enter').disabled=false;$('enter').textContent=create?'Открыть клуб':'Войти в клуб'
-  $('policy').textContent=create?'Приглашай друзей по ссылке. Вечеринка идёт, пока эта вкладка открыта.':'Соединение с организатором через WebRTC. Входи по приглашению от знакомых.'
+  $('door').textContent=create?'New room':'Join room'
+  $('enter').disabled=false;$('enter').textContent=create?'Open room':'Enter club'
+  $('policy').textContent=create?'Share the invite link with friends. Keep this tab open to host the party.':'Connect directly to the host via WebRTC. Only accept invites from people you know.'
   $('error').textContent='';$('code').value=code
  }
  if(berlin)$('roam').onclick=()=>{
@@ -69,7 +69,7 @@ function PhaseLive({canvas,frame}){
   if(preview)togglePreview()
   sound.open();sound.mute(muted)
   isHost=false
-  session=ClubRoom.solo({profile:{name:$('nick').value.trim()||'Гость',style},event:receive})
+  session=ClubRoom.solo({profile:{name:$('nick').value.trim()||'Guest',style},event:receive})
  }
  $('create').onclick=()=>menu(true)
  $('join').onclick=()=>menu(false)
@@ -87,12 +87,12 @@ function PhaseLive({canvas,frame}){
  $('setup').onsubmit=e=>{
   e.preventDefault()
   const room=isHost?ClubRoom.code():parseCode($('code').value)
-  if(!ClubRoom.valid(room)){$('error').textContent='Введи 10 символов кода или вставь ссылку.';return}
-  const name=$('nick').value.trim()||'Гость '+room.slice(-3)
+  if(!ClubRoom.valid(room)){$('error').textContent='Enter the 10-character code or paste a link.';return}
+  const name=$('nick').value.trim()||'Guest '+room.slice(-3)
   try{localStorage.setItem('phase-nick',name);localStorage.setItem('phase-fit',style)}catch{}
   if(preview)togglePreview()
   sound.open();sound.mute(muted)
-  $('error').textContent='';$('enter').disabled=true;$('enter').textContent='Подключение…'
+  $('error').textContent='';$('enter').disabled=true;$('enter').textContent='Connecting…'
   session=ClubRoom.connect({room,create:isHost,profile:{name,style},event:receive})
  }
  let voice,lastNearby=''
@@ -100,26 +100,26 @@ function PhaseLive({canvas,frame}){
   const btn=$('voiceBtn'),toggle=$('micToggle'),status=$('micStatus')
   if(mic!==btn.classList.contains('armed'))sym('voiceBtn',mic?'micIcon':'micOff')
   btn.classList.toggle('armed',mic);btn.classList.toggle('talking',talkers.has(myID))
-  btn.title=mic?'Микрофон включён · V':'Голосовой чат · V'
+  btn.title=mic?'Mic on · V':'Voice chat · V'
   toggle.classList.toggle('armed',mic);toggle.setAttribute('aria-pressed',String(mic))
   function write(el,s){if(el.textContent!==s)el.textContent=s}
-  write(toggle.querySelector('span'),mic?'Выключить микрофон':pending?'Отменить':'Включить микрофон')
+  write(toggle.querySelector('span'),mic?'Mute mic':pending?'Cancel':'Enable mic')
   status.classList.toggle('issue',!!problem)
-  write(status,problem||(pending?'Разреши доступ к микрофону в браузере':mic?
-   (talkers.has(myID)?'Ты говоришь':'Микрофон включён')+' · На связи '+connected:
-   muted||!+$('voiceLevel').value?'Голоса выключены':'Ты только слушаешь'))
+  write(status,problem||(pending?'Allow microphone access in your browser':mic?
+   (talkers.has(myID)?'Speaking':'Mic on')+' · Connected '+connected:
+   muted||!+$('voiceLevel').value?'Voices muted':'Listening only'))
   for(const [id,p] of remotes)p.el.classList.toggle('talking',talkers.has(id))
   const key=JSON.stringify(near),list=$('neighbors')
   if(key!==lastNearby){
    lastNearby=key;list.replaceChildren()
    if(!near.length){
-    const empty=document.createElement('small');empty.textContent='Рядом пока никого нет';list.append(empty)
+    const empty=document.createElement('small');empty.textContent='Nobody nearby';list.append(empty)
    }
    for(const p of near){
     const row=document.createElement('div'),name=document.createElement('span'),mute=document.createElement('button')
     row.className='bar';name.textContent=p.name
-    name.title=p.mic?(p.linked?'Микрофон включён':'Подключение…'):'Слушает'
-    mute.className='plain';mute.textContent=p.blocked?'Слышать':'Заглушить'
+    name.title=p.mic?(p.linked?'Mic on':'Connecting…'):'Listening'
+    mute.className='plain';mute.textContent=p.blocked?'Unmute':'Mute'
     mute.setAttribute('aria-label',mute.textContent+' · '+p.name)
     mute.onclick=()=>voice?.block(p.id)
     row.append(name,mute);list.append(row)
@@ -153,6 +153,8 @@ function PhaseLive({canvas,frame}){
   sound.distance(self.x,self.y,self.z)
  }
  function updateDoors(dt){
+  const available=bySven()
+  if($('talk').hidden===available)$('talk').hidden=!available
   const c=wc.nearDoor(self)
   let changed=false
   for(let i=0;i<doors.length;i++){
@@ -171,18 +173,72 @@ function PhaseLive({canvas,frame}){
   b.hidden=!c;$('booth').hidden=!!c
   if(!c)return
   b.disabled=!!busy
-  b.querySelector('span').textContent=(busy?'Занято':doors[id]?'Закрыть':'Открыть')+' · '+String(id-wc.rooms[c.room].first+1).padStart(2,'0')
+  b.querySelector('span').textContent=(busy?'Occupied':doors[id]?'Close':'Open')+' · '+String(id-wc.rooms[c.room].first+1).padStart(2,'0')
   b.classList.toggle('shut',!doors[id])
  }
  if(berlin)$('slide').onclick=()=>{
   const c=wc.nearDoor(self)
   if(!c||!active||held())return
-  if(doors[c.id]&&wc.threshold(c,self)){toast('Сделай шаг от порога.');return}
+  if(doors[c.id]&&wc.threshold(c,self)){toast('Step away from the door.');return}
   pose(true)
   send({t:'slide',id:c.id,open:!doors[c.id]})
   canvas.focus()
  }
 
+ // A local conversation. Never send replies to the room chat.
+ const entry=berlin?$('entry'):null
+ function bySven(){
+  if(!berlin||!active||stageOf(myID)>=0||wall()<boothRequestedUntil)return false
+  const d=Berlin.door
+  return self.z===d.z&&self.y<=d.y+.6&&Math.hypot(self.x-d.x,self.y-d.y)<3.35
+ }
+ if(entry){
+  const next=$('answers'),line=$('svenLine')
+  const finish=()=>entry.close()
+  const map=()=>{finish();panel('floors')}
+  function sceneLine(text,options){
+   line.textContent=text
+   next.replaceChildren()
+   options.forEach(([label,action],i)=>{
+    const b=document.createElement('button')
+    b.type='button';b.dataset.number='0'+(i+1);b.textContent=label;b.onclick=action;b.setAttribute('aria-keyshortcuts',String(i+1))
+    next.append(b)
+   })
+   next.firstElementChild.focus({preventScroll:true})
+  }
+  const route=()=>sceneLine('Coat check first. Straight up the steel stairs for Berghain. For Panorama, keep left past the columns and take the next stairs.',[
+   ['Open the map',map],['Who’s playing?',lineup],['Thanks, I’m going in.',finish]])
+  function lineup(){
+   const sets=stages.map(s=>{
+    const d=s.mix.decks[s.mix.fade>.5?1:0]
+    return s.dj?'DJ '+label(find(s.dj)):Tracks[d.track].artist
+   })
+   sceneLine(sets[0]+' in Berghain. '+sets[1]+' upstairs in Panorama. Which way are you headed?',[
+    ['Berghain',()=>floor(0)],['Panorama Bar',()=>floor(1)],['I’m here to DJ.',decks]])
+  }
+  function decks(){
+   sceneLine('Both floors have decks. Pick a floor on the map, then select “Take the decks”. If someone’s playing, join the queue.',[
+    ['Open the map',map],['I’ll walk in.',finish]])
+  }
+  function floor(i){
+   const title=playing(stages[i].mix)
+   sceneLine((i?'Upstairs, past the main floor.':'Straight ahead, up the steel stairs.')+(title?' You can hear '+title+' right now.':''),[
+    ['I’ll walk in.',finish],['Open the map',map]])
+  }
+  $('talk').onclick=()=>{
+   if(!bySven()||held())return
+   if(self.dance)dance(0)
+   resetInput();$('msg').hidden=true
+   entry.showModal()
+   sceneLine('Evening. What brings you here?',[
+    ['Who’s playing tonight?',lineup],['First time. Where do I go?',route],['I’m here to DJ.',decks]])
+  }
+  $('skipDoor').onclick=finish
+  entry.onclose=()=>{resetInput();if(active&&!held())canvas.focus()}
+  entry.onkeydown=e=>{
+   if(!e.repeat&&/^[1-3]$/.test(e.key)){e.preventDefault();next.children[Number(e.key)-1]?.click()}
+  }
+ }
  let lastZone=-1
  if(berlin){
   panels.push('floors')
@@ -194,7 +250,7 @@ function PhaseLive({canvas,frame}){
    title.textContent=name;detail.textContent=description;b.append(title,detail)
    b.onclick=()=>{
     panel()
-    if(wall()<boothRequestedUntil||stageOf(myID)>=0){toast('Сначала заверши сет или выйди из очереди за пульт.');return}
+    if(wall()<boothRequestedUntil||stageOf(myID)>=0){toast('End your set or leave the DJ queue first.');return}
     if(self.dance)dance(0)
     place({x,y,z,yaw,pitch});actions();canvas.focus()
    }
@@ -242,12 +298,12 @@ function PhaseLive({canvas,frame}){
   if(berlin){
    $('session').classList.toggle('solo',solo)
    for(const name of ['share','who','voiceBtn','showChat'])$(name).hidden=solo
-   const title=solo?'Мои треки':'Музыка комнаты'
+   const title=solo?'My tracks':'Room tracks'
    $('library').title=title;$('library').setAttribute('aria-label',title)
    $('songs').querySelector('b').textContent=title
    $('soloHelp').hidden=!solo;$('sharedHelp').hidden=solo
-   $('addSong').textContent=solo?'Добавить трек':'Добавить в зал'
-   $('instructions').firstElementChild.textContent=solo?'WASD · Ходьба   G · Залы':'WASD · Ходьба   V · Голос'
+   $('addSong').textContent=solo?'Add track':'Add to room'
+   $('instructions').firstElementChild.textContent=solo?'WASD · Move   G · Map':'WASD · Move   V · Voice'
   }
   if(berlin)autoTimer=setInterval(updateAuto,50)
   active=true;mode='play';myID=id;self=guest();self.style=style;cameraFloor=0
@@ -258,7 +314,7 @@ function PhaseLive({canvas,frame}){
   if(!solo)history.replaceState(null,'','#room='+room)
   $('roomLink').value=solo?'':location.href
   $('messages').replaceChildren();$('showChat').classList.remove('unread')
-  $('say').value='';$('network').textContent='Ссылка даёт доступ к комнате. Отправляй её только знакомым.'
+  $('say').value='';$('network').textContent='Anyone with this link can join. Share it only with people you know.'
   sound.start(now);sound.distance(self.x,self.y,self.z);resetInput()
   lastNearby=''
   voice=solo?null:ClubVoice.create({session,id,ac:sound.context(),ground:Quest.ground,position:()=>self.dance?{...self,yaw:self.yaw+orbit}:self,update:voices,duck:sound.speech})
@@ -266,13 +322,14 @@ function PhaseLive({canvas,frame}){
   canvas.focus()
   library()
   if(solo){
-   toast(innerWidth<=720?'Иди прямо к входу. Нажми на название зала, чтобы переместиться.':'Иди прямо к входу. G — выбрать зал, E — за пульт.',4900)
+   toast(innerWidth<=720?'Walk up to Sven to talk, or tap the map to pick a floor.':'Walk up to Sven and press F to talk. G — map, E — decks.',4900)
    return
   }
-  toast(isHost?'Комната открыта. Нажми на код вверху, чтобы пригласить друзей.':'Ты в клубе. Нажми E, чтобы сыграть сет.',4700)
+  toast(isHost?'Room open. Tap the code above to invite friends.':'You’re in. Press E to play a set.',4700)
  }
  function leave(message){
   const room=$('roomID').textContent
+  if(entry?.open)entry.close()
   clearInterval(autoTimer)
   voice?.stop();voice=null
   session?.stop();session=null;active=false;solo=false;mode='home';mix=null;stages=[];hall=0;dj=null;queue=[]
@@ -307,13 +364,13 @@ function PhaseLive({canvas,frame}){
  }
  function playing(state){
   return state.decks.filter((d,i)=>d.on&&d.gain>0&&(i?state.fade>.012:state.fade<.988))
-   .map(d=>Tracks[d.track]?.name||'Загрузка…').join(' × ')
+   .map(d=>Tracks[d.track]?.name||'Loading…').join(' × ')
  }
  function setInfo(index){
   if(!berlin)return
   const s=stages[index],title=playing(s.mix)
   const row=$(index?'panoSet':'mainSet')
-  row.textContent=(s.dj?'DJ '+label(find(s.dj)):'Автосет')+' · '+(title||'Пауза')
+  row.textContent=(s.dj?'DJ '+label(find(s.dj)):'Auto mix')+' · '+(title||'Paused')
   row.classList.toggle('on',!!title)
  }
  function syncDesk(){
@@ -321,10 +378,10 @@ function PhaseLive({canvas,frame}){
   dj=s.dj;queue=s.queue;mix=s.mix
   sound.focus(hall);mixer.update(mix)
   const title=playing(mix)
-  $('track').textContent=title||'Пауза'
+  $('track').textContent=title||'Paused'
   $('now').classList.toggle('paused',!title)
-  const who=dj?'DJ '+label(find(dj)):'Автосет'
-  $('artist').textContent=berlin?who+' · '+desk().name:dj?who:'Автосет · PHASE'
+  const who=dj?'DJ '+label(find(dj)):'Auto mix'
+  $('artist').textContent=berlin?who+' · '+desk().name:dj?who:'Auto mix · PHASE'
   if(berlin){
    $('session').classList.toggle('panorama',hall===1)
    $('mixer').querySelector('.air').textContent=desk().name
@@ -335,12 +392,12 @@ function PhaseLive({canvas,frame}){
   $('count').textContent=people.length+' / 15';$('roster').replaceChildren()
   for(const p of people){
    const el=document.createElement('div'),index=stageOf(p.id),stage=stages[index]
-   const role=stage?(stage.dj===p.id?'DJ':'№'+(stage.queue.indexOf(p.id)+1)):''
-   el.textContent=p.name+(p.id===myID?' (ты)':'')+(p.id===1?' · организатор':'')+
+   const role=stage?(stage.dj===p.id?'DJ':'#'+(stage.queue.indexOf(p.id)+1)):''
+   el.textContent=p.name+(p.id===myID?' (you)':'')+(p.id===1?' · host':'')+
     (role?' · '+role+(berlin?' · '+ClubRoom.consoles[index].name:''):'')
    $('roster').append(el)
   }
-  $('line').textContent=queue.length?'Следом · '+label(find(queue[0])):''
+  $('line').textContent=queue.length?'Up next · '+label(find(queue[0])):''
  }
  function receive(m){
   if(m.t==='error'){
@@ -349,9 +406,9 @@ function PhaseLive({canvas,frame}){
   }
   if(m.t==='joined'){enter(m);return}
   if(!active)return
-  if(m.t==='library'){library();if(m.song)toast((solo?'Добавлено · ':'Добавлено в зал · ')+m.song.name);return}
+  if(m.t==='library'){library();if(m.song)toast((solo?'Added · ':'Added to room · ')+m.song.name);return}
   if(m.t==='signal'){
-   if(!m.online)toast('Связь с PeerJS прервалась. Ждём восстановления сети.')
+   if(!m.online)toast('Connection to PeerJS lost. Waiting to reconnect.')
    return
   }
   if(m.t==='doors')receiveDoors(m.doors)
@@ -361,8 +418,8 @@ function PhaseLive({canvas,frame}){
    const first=!people.length,previous=dj,oldQueue=queue
    if(!first){
     const fresh=m.people.find(p=>!find(p.id)),gone=people.find(p=>!m.people.some(n=>n.id===p.id))
-    if(fresh)toast(fresh.name+' в клубе')
-    if(gone)toast(gone.name+' покидает клуб')
+    if(fresh)toast(fresh.name+' joined the club')
+    if(gone)toast(gone.name+' left the club')
    }
    peers(m.people)
    if(berlin)receiveDoors(m.doors,first)
@@ -377,12 +434,12 @@ function PhaseLive({canvas,frame}){
     $('djName').textContent='DJ '+label(self);consoleOpen(true);$('msg').hidden=true
    }else if(previous===myID&&dj!==myID){consoleOpen(false)
     restoreSpot()
-    toast('Сет завершён')}
-   else if(dj&&previous!==dj)toast('За пультом '+label(find(dj)))
+    toast('Set ended')}
+   else if(dj&&previous!==dj)toast('On the decks '+label(find(dj)))
    if(queue.includes(myID)&&!oldQueue.includes(myID)){
     const p=find(myID)
     place({x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:-.16})
-    toast('Пульт занят. Ты в очереди под номером '+(queue.indexOf(myID)+1)+'.')
+    toast('Booth occupied. Your queue position is '+(queue.indexOf(myID)+1)+'.')
    }else if(oldQueue.includes(myID)&&!queue.includes(myID)&&dj!==myID)restoreSpot()
    peopleList();actions();voice?.sync(people,m.addresses)
   }
@@ -408,7 +465,7 @@ function PhaseLive({canvas,frame}){
   $('catalog').replaceChildren()
   Tracks.forEach((s,i)=>{
    const el=document.createElement('div'),detail=document.createElement('small')
-   detail.textContent=s.pending?'Загрузка…':s.bpm+' BPM'
+   detail.textContent=s.pending?'Loading…':s.bpm+' BPM'
    el.append(document.createTextNode(s.artist?s.artist+' — '+s.name:s.name),detail);$('catalog').append(el)
   })
  }
@@ -420,24 +477,24 @@ function PhaseLive({canvas,frame}){
   if(!file||(!isHost&&!solo)||!session)return
   const status=$('fileStatus')
   if(file.size>ClubLibrary.limit||!file.name.toLowerCase().endsWith('.mp3')){
-   status.textContent='Выбери MP3 до 12 МБ.';return
+   status.textContent='Choose an MP3 under 12 MB.';return
   }
-  $('addSong').disabled=true;status.textContent='Проверяю аудио…'
+  $('addSong').disabled=true;status.textContent='Checking audio…'
   try{
    const bytes=new Uint8Array(await file.arrayBuffer())
    const duration=await sound.inspect(bytes)
    if(session!==origin)return
-   if(!Number.isFinite(duration)||duration>360||duration<1){status.textContent='Длительность от секунды до шести минут.';return}
+   if(!Number.isFinite(duration)||duration>360||duration<1){status.textContent='Choose a track between one second and six minutes long.';return}
    origin.add(file.name.slice(0,-4),bpm,bytes)
-   $('import').reset();status.textContent='Трек доступен на обеих деках.'
-  }catch{if(session===origin)status.textContent='Не удалось прочитать файл. Попробуй другой MP3.'}
+   $('import').reset();status.textContent='Track available on both decks.'
+  }catch{if(session===origin)status.textContent='Cannot read this file. Try another MP3.'}
   finally{if(session===origin)$('addSong').disabled=false}
  }
  $('share').onclick=()=>panel('inviteBox')
  $('who').onclick=()=>panel('roster')
  $('copy').onclick=async()=>{
-  try{await navigator.clipboard.writeText($('roomLink').value);panel();toast('Ссылка скопирована')}
-  catch{$('roomLink').select();$('network').textContent='Скопируй выделенную ссылку вручную.'}
+  try{await navigator.clipboard.writeText($('roomLink').value);panel();toast('Link copied')}
+  catch{$('roomLink').select();$('network').textContent='Copy the selected link manually.'}
  }
  $('showChat').onclick=()=>panel('chatPanel')
  $('closeChat').onclick=()=>panel()
@@ -447,8 +504,8 @@ function PhaseLive({canvas,frame}){
   if(text){send({t:'say',text});$('say').value='';$('say').focus()}
  }
  $('quit').onclick=()=>{
-  $('exitHead').textContent=solo?'Закончить прогулку?':isHost?'Завершить вечеринку?':'Покинуть клуб?'
-  $('exitInfo').textContent=solo?'Настройки пультов и добавленные треки сбросятся.':isHost?'Комната закроется для всех гостей.':'По ссылке можно вернуться, пока комната открыта.'
+  $('exitHead').textContent=solo?'End free roam?':isHost?'End the party?':'Leave the club?'
+  $('exitInfo').textContent=solo?'Your deck settings and imported tracks will be cleared.':isHost?'This will close the room for everyone.':'You can rejoin with the link while the room is open.'
   panel('confirm')
  }
  $('stay').onclick=()=>panel()
@@ -456,7 +513,7 @@ function PhaseLive({canvas,frame}){
  window.addEventListener('pagehide',()=>{if(session)leave()})
  $('volume').onclick=()=>{
   muted=!muted;sound.mute(muted);voiceVolume()
-  sym('volume',muted?'silent':'sound');$('volume').setAttribute('aria-label',muted?'Включить звук':'Выключить звук')
+  sym('volume',muted?'silent':'sound');$('volume').setAttribute('aria-label',muted?'Unmute audio':'Mute audio')
  }
  function pose(force=false){
   const p={t:'move',x:+self.x.toFixed(3),y:+self.y.toFixed(3),z:self.z,yaw:+self.yaw.toFixed(3)}
@@ -485,7 +542,7 @@ function PhaseLive({canvas,frame}){
  }
  function actions(){
   const booth=$('booth'),waiting=queue.indexOf(myID)
-  const caption=dj===myID?'Открыть пульт':waiting>=0?'Выйти из очереди · '+(waiting+1):dj?'В очередь':'За пульт'
+  const caption=dj===myID?'Show decks':waiting>=0?'Leave queue · '+(waiting+1):dj?'Join queue':'Take the decks'
   const move=moves[self.dance]
   $('dances').hidden=!self.dance
   for(const [i,b] of Array.from($('dances').children).entries())b.setAttribute('aria-pressed',String(i===self.dance))
@@ -516,7 +573,7 @@ function PhaseLive({canvas,frame}){
  $('move').onclick=()=>{
   if(dj===myID)return
   dance((self.dance+1)%6)
-  if(self.dance===1)toast('Потяни, чтобы повернуть камеру. Шаг остановит танец.',2600)
+  if(self.dance===1)toast('Drag to rotate. Move to stop dancing.',2600)
  }
  $('booth').onclick=()=>{
   if(dj===myID){atBooth();consoleOpen(true);return}
@@ -531,7 +588,7 @@ function PhaseLive({canvas,frame}){
  }
  $('give').onclick=()=>send({t:'release'})
  $('fold').onclick=()=>consoleOpen(false)
- function held(){return !$('mixer').hidden||panels.some(id=>!$(id).hidden)}
+ function held(){return entry?.open||!$('mixer').hidden||panels.some(id=>!$(id).hidden)}
  function esc(){
   if(!active){if(mode==='setup')cancel();return}
   if(panels.some(id=>!$(id).hidden))panel()
@@ -539,6 +596,7 @@ function PhaseLive({canvas,frame}){
   else $('quit').click()
  }
  window.onkeydown=e=>{
+  if(entry?.open)return
   if(e.code==='Escape'&&!e.repeat){esc();return}
   if(!active||e.metaKey||e.ctrlKey||e.altKey)return
   if(e.code==='KeyE'&&!$('mixer').hidden&&!panels.some(id=>!$(id).hidden)){
@@ -554,7 +612,8 @@ function PhaseLive({canvas,frame}){
   keys[e.code]=1
   if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.code))e.preventDefault()
   if(e.repeat)return
-  if(berlin&&e.code==='KeyF'&&!$('slide').hidden)$('slide').click()
+  if(berlin&&e.code==='KeyF'&&bySven())$('talk').click()
+  else if(berlin&&e.code==='KeyF'&&!$('slide').hidden)$('slide').click()
   if(e.code==='KeyM')$('volume').click()
   if(e.code==='KeyE')$('booth').click()
   if(/^Digit[1-5]$/.test(e.code))dance(Number(e.code.slice(-1)))
@@ -654,6 +713,12 @@ function PhaseLive({canvas,frame}){
    const z=self.z
    cameraFloor+=(z-cameraFloor)*(1-Math.exp(-dt*22))
    cam=[self.x,self.y,cameraFloor+1.61+(self.walk?.017*sin(self.stride*2):0),self.yaw,self.pitch]
+   if(entry?.open){
+    const dx=Berlin.door.x-self.x,dy=Berlin.door.y-self.y
+    const wide=innerWidth>720
+    cam[3]=Math.atan2(dx,dy)+(wide ? .28 : 0)
+    cam[4]=Math.atan2(.09,Math.hypot(dx,dy))-(wide ? .04 : .24)
+   }
    if(dj===myID&&!$('mixer').hidden){
     const focal=.565*innerWidth*Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth))
     const center=(Math.max(64,$('hudtop').getBoundingClientRect().bottom)+$('mixer').getBoundingClientRect().top)*.5

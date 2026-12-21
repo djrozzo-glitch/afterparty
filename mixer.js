@@ -3,9 +3,9 @@ function clubMixer(audio,send){
  const $id=id=>document.getElementById(id)
  const root=$id('mixer'),keys=['high','mid','bass','filter']
  const params={
-  high:['HI','Верх',-24,9,1,0],mid:['MID','Середина',-24,9,1,0],bass:['LOW','Низ',-24,9,1,0],
-  filter:['FILTER','Фильтр',-1,1,.01,0],rate:['TEMPO','Темп',.8,1.2,.001,1],gain:['VOL','Громкость',0,1,.01,.85],
-  fade:['','Кроссфейдер',0,1,.01,.5]
+  high:['HI','High',-24,9,1,0],mid:['MID','Mid',-24,9,1,0],bass:['LOW','Low',-24,9,1,0],
+  filter:['FILTER','Filter',-1,1,.01,0],rate:['TEMPO','Tempo',.8,1.2,.001,1],gain:['VOL','Volume',0,1,.01,.85],
+  fade:['','Crossfader',0,1,.01,.5]
  }
  const channels=['A','B'],pending=new Map(),pots=[]
  let state=null,clock=0,last=0
@@ -43,7 +43,7 @@ function clubMixer(audio,send){
    }else wrap.style.setProperty('--at',100*(key==='gain'?1-ratio:ratio)+'%')
    if(value)text(value,label)
    input.setAttribute('aria-valuetext',label)
-   wrap.title=title+' · '+label+' · Двойной щелчок для сброса'
+   wrap.title=title+' · '+label+' · Double-click to reset'
   }
   function change(v){
    input.value=v
@@ -97,17 +97,17 @@ function clubMixer(audio,send){
  function build(side){
   const deck=document.createElement('section'),ch=channels[side]
   deck.className='surface deck'+ch
-  deck.setAttribute('aria-label','Дека '+ch)
+  deck.setAttribute('aria-label','Deck '+ch)
   const button=(key,name,label,help)=>'<button class="'+key+'" aria-label="'+name+' '+ch+'" title="'+help+'">'+label+'</button>'
-  deck.innerHTML='<div class="screen"><div class="trackrow"><b>'+ch+'</b><div class="picker"><select aria-label="Трек '+ch+'"></select></div><time>00:00</time><strong></strong><small>BPM</small></div>'+
-   '<div class="scope" title="Перейти к позиции"><div class="wave">'+('<i></i>'.repeat(128))+'</div><mark hidden></mark><u></u><input type="range" aria-label="Позиция '+ch+'" min="0" max="1" step=".001"></div></div>'+
-   '<div class="transport">'+button('sync','Синхронизация','SYNC','Подогнать темп и такт под другую деку')+
-   button('loop','Петля','4 BEAT','Зациклить текущий такт или выйти из петли')+
-   button('cue','В начало','CUE','Вернуть в начало и остановить')+
-   button('play','Воспроизведение','<svg viewBox="0 0 28 20"><path d="M2 3v14l11-7zM16 3h3v14h-3zM22 3h3v14h-3z"/></svg>','Играть или поставить на паузу')+'</div>'+
-   '<div class="jog" tabindex="0" role="slider" aria-label="Джог '+ch+'" aria-valuemin="0" aria-valuemax="1" title="Крути для перемотки. Один оборот — четыре доли">'+jogHTML+'</div>'+
+  deck.innerHTML='<div class="screen"><div class="trackrow"><b>'+ch+'</b><div class="picker"><select aria-label="Track '+ch+'"></select></div><time>00:00</time><strong></strong><small>BPM</small></div>'+
+   '<div class="scope" title="Seek"><div class="wave">'+('<i></i>'.repeat(128))+'</div><mark hidden></mark><u></u><input type="range" aria-label="Position '+ch+'" min="0" max="1" step=".001"></div></div>'+
+   '<div class="transport">'+button('sync','Sync','SYNC','Match tempo and bar position to the other deck')+
+   button('loop','Loop','4 BEAT','Toggle a one-bar loop')+
+   button('cue','Cue','CUE','Return to the start and pause')+
+   button('play','Playback','<svg viewBox="0 0 28 20"><path d="M2 3v14l11-7zM16 3h3v14h-3zM22 3h3v14h-3z"/></svg>','Play or pause')+'</div>'+
+   '<div class="jog" tabindex="0" role="slider" aria-label="Jog wheel '+ch+'" aria-valuemin="0" aria-valuemax="1" title="Turn to seek. One turn equals four beats">'+jogHTML+'</div>'+
    '<label class="rail vertical tempo"><b>TEMPO</b><i></i><output></output>'+range(side,'rate')+'</label>'+
-   '<div class="performance"><b>HOT CUE</b><div class="pads">'+[1,2,3,4].map(n=>button('pad','Hot Cue '+n,String(n),'Поставить метку. Удерживай, чтобы удалить')).join('')+'</div></div>'
+   '<div class="performance"><b>HOT CUE</b><div class="pads">'+[1,2,3,4].map(n=>button('pad','Hot Cue '+n,String(n),'Set cue point. Hold to clear')).join('')+'</div></div>'
   $id('decks').append(deck)
   const q=s=>deck.querySelector(s),select=q('select'),wave=q('.scope'),progress=q('u'),seek=q('.scope input')
   const jog=q('.jog'),wheel=q('.wheel'),bars=q('.wave').children,loopBar=q('mark')
@@ -120,7 +120,7 @@ function clubMixer(audio,send){
    const selected=select.value
    select.replaceChildren()
    for(const [i,t] of Tracks.entries()){
-    const item=new Option(t.name+' · '+(t.pending?'Загрузка…':t.artist),i)
+    const item=new Option(t.name+' · '+(t.pending?'Loading…':t.artist),i)
     item.disabled=!!t.pending;select.add(item)
    }
    if(Tracks[selected])select.value=selected
@@ -186,7 +186,7 @@ function clubMixer(audio,send){
    pads.forEach((pad,i)=>{
     const point=d.pads?.[i]
     pressed(pad,point!=null)
-    pad.title=point==null?'Поставить метку '+(i+1):'Играть с '+stamp(point)+' · Удерживай, чтобы удалить'
+    pad.title=point==null?'Set cue point '+(i+1):'Play from '+stamp(point)+' · Hold to clear'
    })
   }
   function tick(d,t){

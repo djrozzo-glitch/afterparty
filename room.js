@@ -150,9 +150,9 @@ const ClubRoom=(()=>{
    people.delete(id);release(id);snapshot()
   }
   function join(profile,send,close=()=>{},address=''){
-   if(people.size>=limit){send({t:'error',message:'В зале уже 15 человек'});return null}
+   if(people.size>=limit){send({t:'error',message:'Room full. Limit 15 people'});return null}
    const id=++serial
-   const nick=clean(profile?.name,18)||'Гость'
+   const nick=clean(profile?.name,18)||'Guest'
    const same=roster().some(p=>p.name===nick)
    const spot=Array.from({length:15},(_,j)=>j).find(s=>!roster().some(p=>p.spot===s))
    const p={id,name:same?nick+' · '+id:nick,style:Number.isInteger(profile?.style)?clamp(profile.style,0,5):0,spot,
@@ -175,10 +175,10 @@ const ClubRoom=(()=>{
     const c=wc.nearDoor(p),k=c?.id
     if(!c||k!==m.id||typeof m.open!=='boolean'||m.open===doors[k]||t-lastSlide[k]<480)return
     if(!m.open&&roster().some(q=>wc.threshold(c,q))){
-     link.send({t:'blocked',message:'Отойди от порога, чтобы освободить дверь.'});return
+     link.send({t:'blocked',message:'Step back from the doorway.'});return
     }
     if(wc.stall(p)!==k&&roster().some(q=>wc.stall(q)===k)){
-     link.send({t:'blocked',message:'Кабинка занята'});return
+     link.send({t:'blocked',message:'Stall occupied'});return
     }
     doors[k]=m.open;lastSlide[k]=t
     all({t:'doors',doors:doors.slice()})
@@ -303,7 +303,7 @@ const ClubRoom=(()=>{
     if(done||!id)return
     ClubLibrary.add(name,bpm,bytes)
     const song=Tracks.at(-1)
-    song.artist='Мой трек'
+    song.artist='My track'
     event({t:'library',song})
    },
    stop(){done=true}
@@ -329,7 +329,7 @@ const ClubRoom=(()=>{
    if(!m||done)return
    last=now()
    if(m.t==='song'||m.t==='chunk'){
-    try{download(m)}catch{fail('Не удалось получить музыку комнаты. Войди ещё раз.')}
+    try{download(m)}catch{fail('Could not receive room tracks. Please rejoin.')}
     return
    }
    if(m.t==='error'){fail(m.message);return}
@@ -346,7 +346,7 @@ const ClubRoom=(()=>{
    if(ready)event(m)
   }
   function host(c){
-   if(hub.size()>=limit){c.on('open',()=>c.send({t:'error',message:'В зале уже 15 человек'}));return}
+   if(hub.size()>=limit){c.on('open',()=>c.send({t:'error',message:'Room full. Limit 15 people'}));return}
    let guest=null
    const write=packet=>{if(c.open)c.send(packet)}
    const transfer=ClubLibrary.sender(write)
@@ -367,13 +367,13 @@ const ClubRoom=(()=>{
    if(done)return
    if(globalThis.loadClubNetwork){
     try{await globalThis.loadClubNetwork()}
-    catch{fail('Не удалось загрузить режим для друзей. Попробуй ещё раз или выбери свободную прогулку.');return}
+    catch{fail('Could not load multiplayer. Try again or choose Free roam.');return}
     if(done)return
    }
    try{
-    if(!globalThis.Peer||!globalThis.RTCPeerConnection){fail('Этот браузер не поддерживает WebRTC. Попробуй Chrome или Safari.');return}
+    if(!globalThis.Peer||!globalThis.RTCPeerConnection){fail('This browser does not support WebRTC. Try Chrome or Safari.');return}
     peer=new Peer(create?key:undefined,{debug:0,secure:true})
-    deadline=setTimeout(()=>fail('Соединение не установлено. Проверь код и сеть или попробуй другой браузер.'),20500)
+    deadline=setTimeout(()=>fail('Connection failed. Check your code and network or try another browser.'),20500)
     if(create)peer.on('connection',host)
     peer.on('open',()=>{
      clearTimeout(retry)
@@ -387,13 +387,13 @@ const ClubRoom=(()=>{
        conn.send({t:'hello',profile})
        let n=0
        interval=setInterval(()=>{
-        if(now()-last>26000){fail('Связь с организатором потеряна. Войди ещё раз.');return}
+        if(now()-last>26000){fail('Lost connection to the host. Please rejoin.');return}
         if(n++<6||n%12===0)send({t:'ping',sent:now()})
        },400)
       })
       conn.on('data',receive)
-      conn.on('close',()=>fail('Организатор вышел или соединение прервалось.'))
-      conn.on('error',()=>fail('Не удалось подключиться к комнате. Проверь код и сеть.'))
+      conn.on('close',()=>fail('The host left or the connection dropped.'))
+      conn.on('error',()=>fail('Could not join. Check your code and connection.'))
      }
     })
     peer.on('disconnected',()=>{
@@ -409,10 +409,10 @@ const ClubRoom=(()=>{
     peer.on('open',()=>tell('signal',{online:true}))
     peer.on('error',e=>{
      if(done||ready)return
-     fail(e.type==='peer-unavailable'?'Комната не найдена. Проверь код и вкладку организатора.':
-      e.type==='unavailable-id'?'Этот код уже используется. Создай комнату заново.':'Нет связи с PeerJS. Попробуй ещё раз или смени сеть.')
+     fail(e.type==='peer-unavailable'?'Room not found. Check the code and ask the host to keep the tab open.':
+      e.type==='unavailable-id'?'Code already in use. Create a new room.':'Cannot reach PeerJS. Try again or switch networks.')
     })
-   }catch{fail('Не удалось открыть соединение. Обнови страницу.')}
+   }catch{fail('Connection failed. Refresh the page.')}
   }
   queueMicrotask(dial)
   function add(name,bpm,bytes){

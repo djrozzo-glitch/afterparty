@@ -1,151 +1,115 @@
 # Afterparty · Berlin
 
-[Berghain](https://djrozzo-glitch.github.io/afterparty/) · [PHASE Live](https://djrozzo-glitch.github.io/afterparty/phase.html) · [Сыграть в квест «После сета»](https://djrozzo-glitch.github.io/afterparty/quest.html)
+[Berghain](https://djrozzo-glitch.github.io/afterparty/) · [PHASE Live](https://djrozzo-glitch.github.io/afterparty/phase.html) · [After the Set](https://djrozzo-glitch.github.io/afterparty/quest.html)
 
-## Berghain по воспоминаниям
+## A night in Berghain
 
-Неофициальная игровая реконструкция. Мы объединили описания разных лет, сами подобрали масштаб, освещение и форму проходов. Модель охватывает несколько публичных залов и двор. Для навигации по настоящему зданию она не подходит.
+This unofficial 3D reconstruction combines visitors’ recollections from different years. The scale, lighting and some routes are artistic interpretations. Use the map for the game only.
 
-### Свободная прогулка
+Choose **Free roam** to start in the queue without a nickname or room. The site downloads the game and music. Solo play stays local and does not request microphone access. Imported MP3s and deck settings reset when you leave.
 
-Нажми «Свободная прогулка», чтобы оказаться у входа без ника и комнаты. Для загрузки игры с сайта нужен интернет. Во время прогулки игра не подключается к другим игрокам и не запрашивает микрофон.
+Walk straight ahead to the entrance. Press **F** near Sven or tap **Talk to Sven**. Ask who’s playing, get directions or ask about DJing. Pick a reply with **1–3**, or leave with **Skip** or **Esc**. The conversation is fictional, optional and private to your screen. You can also walk straight past him.
 
-Ходи с помощью **WASD**, зажми мышь для обзора. **Пробел** включает танец. Нажми **E** или «За пульт», чтобы сыграть сет лицом к танцполу. В «Мои треки» можно добавить MP3 для обоих пультов. Файлы остаются в твоём браузере до выхода из прогулки.
+### Find your way
 
-От очереди иди прямо через вход и гардероб. Нижний бар Säule находится справа среди колонн. Стальная лестница по центру ведёт на танцпол. Справа расположен Eisbar. Чтобы подняться в Panorama Bar, обойди лестничный проём слева, пройди вдоль него к задней стене и поверни налево за колонны. Наверху поверни налево ещё раз. В Garten ведёт коридор напротив гардероба.
+Walk past coat check to Säule on the right, between the columns. The steel stairs ahead lead to the main dance floor. Eisbar is on the right. Follow the left edge of the stairwell to the back wall and turn left past the columns. Take the stairs and turn left again for Panorama Bar. The corridor opposite coat check leads to Garten.
 
-**G** или кнопка с названием зала открывает быстрые переходы. Для перехода во время сета сначала освободи пульт. В меню видны оба диджея и треки. На лестнице между Berghain и Panorama Bar громкость каждого сета плавно меняется с каждым шагом. При быстром переходе один сет плавно сменяет другой. Обе пары дек продолжают играть, даже если ты далеко.
+Press **G** or tap the floor name to open the map. It shows both sets and the music changes smoothly as you walk between floors. End your set or leave the DJ queue before jumping to another floor.
 
-**G → Panorama Bar → E** переносит за верхний пульт. В остальных залах **E** ведёт к пульту Berghain. У каждого зала свои деки, микшер и очередь. Треки, добавленные организатором, доступны в обоих залах. Можно играть или ждать только у одного пульта. Следующий диджей наследует текущий микс своего зала. На входе стоит Свен. Он пока встречает гостей без проверки на входе.
-
-Чтобы гулять вместе, выбери «Создать комнату» и отправь друзьям ссылку. Они также могут выбрать «Войти по коду». У PHASE отдельные комнаты, для друзей используй ссылку из выбранной версии.
-
-### Туалеты
-
-Нажми **G** и выбери одну из трёх кнопок WC внизу меню или найди светящуюся вывеску в клубе.
-
-- **WC · Berghain** находится на уровне главного танцпола. Обойди центральную лестницу слева и иди к подножию лестницы в Panorama Bar. Вход в Klobar за спиной, если стоять лицом к ступеням. Дальше за стойкой пять кабинок.
-- **WC · Panorama** находится в дальнем от диджея конце зала у фасада. Иди между диваном и барной стойкой. Здесь четыре кабинки и скамья. У боковой стены есть лестница вниз к Klobar.
-- **WC · Säule** находится в глубине нижнего зала. Иди от гардероба вдоль правой барной стойки к дальней стене. Здесь три кабинки.
-
-**F** или кнопка с номером кабинки открывает и закрывает дверь. Дверь видят все игроки. Если кто-то стоит на пороге, отойди на шаг, прежде чем закрывать. Пока внутри человек, открыть закрытую кабинку можно изнутри. При входе музыка становится тише и теряет высокие частоты, за закрытой дверью остаётся приглушённый бас своего зала. На второй лестнице два сета плавно сменяют друг друга.
-
-Этажи и ориентиры взяты из публичных материалов разных лет. Масштаб, геометрия второй лестницы, 12 раздвижных дверей, граффити и свет придуманы для этой версии. В игре все три зоны доступны каждому. Отдельный туалет у гардероба в эту тройку не входит.
-
-### Источники
-
-- [Проект санитарных зон studio karhard](https://www.karhard.de/projects/berghain-toiletten) описывает реконструкции на трёх уровнях, сталь, латунь и резину.
-- [Описание Klobar и лестниц](https://de.wikipedia.org/wiki/Berghain) и [путь к Panorama Bar](https://kreuzberg24.net/place/berlin/club/berghain/) помогли связать два верхних блока.
-- [Воспоминания о Panorama Bar](https://www.magicaldancefloors.com/p/berghain-sweaty-panoramas-part-38) описывают скамьи возле кабинок и соседство с лестницей. [Посетители клуба](https://www.reddit.com/r/Berghain_Community/comments/10j80a9) различают WC у гардероба и в глубине Säule.
-
-
-- [Схемы Chrisse Kunst и полевые заметки Луиса Мануэля Гарсии](https://lmgmblog.wordpress.com/2010/07/06/draft-profile-berghain-panorama-bar/) и [разрез из FAZEmag](https://www.fazemag.de/aktenzeichen-xy-geloest-so-sieht-das-berghain-von-innen-aus/) помогли связать этажи.
-- [Описание studio karhard](https://www.karhard.de/projects/berghain) и [рассказ в GROOVE](https://artsandculture.google.com/story/berghain-the-king-of-clubs/VgUxAXPfZqCUIw) помогли восстановить пропорции зала, характер лестниц, свет и последовательность помещений.
-- [Фасад в 2023 году](https://commons.wikimedia.org/wiki/File:Berghain_in_Berlin_(2023).jpg) и [ночная очередь](https://eastseven.de/wp-content/uploads/2023/11/Anstehen-Berghain-Berlin-1024x683.jpg) послужили визуальными ориентирами. Фотографии и рисунки в игру не встроены.
-
-## Вечеринка с друзьями
-
-1. Нажми «Создать комнату», выбери ник и образ, затем «Открыть клуб».
-2. Нажми на код вверху слева и скопируй ссылку. Друзья могут перейти по ней или ввести код в той же версии клуба. Регистрация не нужна.
-3. Пройдись по клубу. На улице и у гардероба музыка звучит приглушённо. Имена над головами видны у других игроков. Фоновые танцоры в счётчик гостей не входят.
-4. На сцену можно подняться пешком с обеих сторон. Ищи ступени с бирюзовой подсветкой по краям сцены. На верхней площадке поверни за колонки и пройди к пульту. Спуститься можно по любой лестнице.
-5. В выбранном зале нажми **E** или «За пульт». Ты окажешься за вертушками лицом к танцполу. Если за ними уже играют, та же клавиша поставит тебя в очередь сбоку от диджея. Останься рядом, и пульт откроется автоматически, когда настанет твой черёд.
-
-| Управление | Действие |
+| Restroom | Route |
 | --- | --- |
-| WASD, Shift | Идти, бежать |
-| Зажать левую кнопку и двигать мышь | Осмотреться |
-| Пробел или 1–5 | Переключать танцы или выбрать один из пяти. Шаг останавливает танец |
-| G | Перейти в другой зал в берлинской версии |
-| V | Открыть панель голосового чата |
-| E | Занять пульт, во время сета свернуть или открыть его. Если пульт занят, встать в очередь или выйти из неё |
-| Enter | Открыть чат, отправить сообщение |
-| M | Выключить звук у себя |
-| Esc | Закрыть панель или открыть меню выхода |
+| Berghain | Left of the central stairs, at the foot of the stairs to Panorama Bar. Look behind the Klobar counter for five stalls. |
+| Panorama | Across from the DJ near the façade, between the sofa and the bar. Four stalls, a bench and stairs back to Klobar. |
+| Säule | From coat check, follow the bar on the right to the back wall. Three stalls. |
 
-На телефоне веди пальцем слева для ходьбы, справа для обзора. Для танцев и пульта используй кнопки на экране. Во время танца потяни мышью или пальцем справа, чтобы повернуть камеру вокруг себя.
+Press **F** or tap a stall number to slide its door. Everyone sees the door move. Step clear of the threshold to close it. The game prevents other guests from opening an occupied stall. Music is muffled inside. The twelve sliding doors, connecting stairs, lighting and graffiti were designed for the game.
 
-### Разговор рядом
+### References
 
-При входе микрофон выключен. Нажми V или значок микрофона, выбери «Включить микрофон» и разреши доступ в браузере. Для прослушивания доступ к микрофону не нужен. При выходе или скрытии вкладки передача голоса останавливается. Для повторного включения нажми кнопку в панели.
+- [studio karhard’s restroom project](https://www.karhard.de/projects/berghain-toiletten) describes the materials and renovations on three levels.
+- [Klobar and the stairs](https://de.wikipedia.org/wiki/Berghain) and [the route to Panorama Bar](https://kreuzberg24.net/place/berlin/club/berghain/) informed the connection between the upper floors.
+- [Panorama Bar recollections](https://www.magicaldancefloors.com/p/berghain-sweaty-panoramas-part-38) and [visitor discussions](https://www.reddit.com/r/Berghain_Community/comments/10j80a9) informed the benches and restroom locations.
+- [Chrisse Kunst’s diagrams and Luis Manuel Garcia’s field notes](https://lmgmblog.wordpress.com/2010/07/06/draft-profile-berghain-panorama-bar/) and [FAZEmag’s cross section](https://www.fazemag.de/aktenzeichen-xy-geloest-so-sieht-das-berghain-von-innen-aus/) informed the floor layout.
+- [studio karhard](https://www.karhard.de/projects/berghain) and [GROOVE](https://artsandculture.google.com/story/berghain-the-king-of-clubs/VgUxAXPfZqCUIw) helped establish proportions, lighting and routes.
+- [The façade in 2023](https://commons.wikimedia.org/wiki/File:Berghain_in_Berlin_(2023).jpg) and [the queue at night](https://eastseven.de/wp-content/uploads/2023/11/Anstehen-Berghain-Berlin-1024x683.jpg) were visual references. The game does not embed those photos or drawings.
 
-В пределах семи метров голос становится тише с расстоянием. В наушниках слышно направление. Когда кто-то говорит рядом, музыка у слушателя становится тише, а имя говорящего подсвечивается. В панели можно изменить громкость голосов и заглушить конкретного гостя у себя. Чтобы выключить собственную передачу, используй «Выключить микрофон». Кнопка M управляет только прослушиванием.
+## Bring friends
 
-Голос передаётся по отдельным соединениям WebRTC между браузерами соседних игроков. Игра не записывает разговор. Любой, кто получил приглашение, может войти и подойти ближе. Радиус слышимости зависит от игровых координат и не гарантирует конфиденциальности. Участник может записывать полученный звук. Для микрофона нужен HTTPS или localhost.
+Choose **Create room**, enter a name, choose a look and select **Open room**. Click the room code to copy an invite link. Friends can follow it or choose **Join with code** in the same version of the club. PHASE rooms are separate. No account is needed.
 
-### Как свести два трека
+Up to 15 people can join, including the host. Background dancers do not count. The host’s tab runs the room and must stay open. Sleep or background throttling can interrupt the session.
 
-В начале прогулки или при создании комнаты в каждом зале уже играет дека A. На деке B нажми на название трека и выбери следующий. Нажми **SYNC** на B, затем плавно переведи нижний кроссфейдер из A в B. Для точного совпадения долей укажи верный BPM и подготовь файл с первой сильной долей в самом начале. Все треки повторяются по кругу.
-
-| На пульте | Как использовать |
+| Control | Action |
 | --- | --- |
-| Джог и волна трека | Крути диск для перемотки. Один оборот соответствует четырём долям. Для большого перехода нажми на волну |
-| CUE и ▶Ⅱ | CUE останавливает трек в начале. Зелёная кнопка запускает или ставит воспроизведение на паузу |
-| 4 BEAT | Зациклить текущие четыре доли. Нажми ещё раз, чтобы выйти из петли |
-| HOT CUE 1–4 | Нажми пустой пэд для сохранения позиции. Нажми подсвеченный, чтобы играть с метки. Удерживай для удаления |
-| TEMPO | Сдвинь фейдер вниз для ускорения, вверх для замедления. Диапазон ±20% |
-| HI, MID, LOW, FILTER | Потяни ручку вверх или вниз. Фильтр слева срезает высокие частоты, справа — низкие. Двойной щелчок сбрасывает регулятор |
-| A и B | Вертикальные фейдеры задают громкость каналов. Индикаторы между ними показывают уровни до кроссфейдера |
+| WASD / Shift | Walk / run |
+| Drag | Look around or orbit while dancing |
+| Space / 1–5 | Cycle through dances or choose one. Walk to stop. |
+| F | Talk to Sven or operate a stall door in Berlin |
+| G | Open the Berlin map |
+| E | Take the decks, show or hide your controller, join or leave a queue |
+| V / Enter | Voice panel / room chat |
+| M | Toggle local audio |
+| Esc | Close a panel or open the exit menu |
 
-Чтобы посмотреть на зал, сверни пульт клавишей **E** или стрелкой в его правом верхнем углу. «Завершить сет» вернёт тебя на прежнее место. Следующий диджей продолжит с теми же треками, настройками, петлями и метками. Если уйти со сцены со свёрнутым пультом, место тоже освободится.
+On mobile, drag on the left to walk and on the right to look around. Tap the on-screen controls for dancing, conversations and DJing.
 
-Пока пульт свободен, Berghain играет пять треков Sigma Lib по кругу на 140 BPM, Panorama Bar — пять треков rozzo на 126 BPM. За 25 секунд до перехода загружается следующая запись. Автосет сводит треки за 16 тактов с плавной сменой баса. При занятии пульта диджей продолжает с текущего положения дек и кроссфейдера. После ухода последнего диджея автоматика возвращается к подборке зала.
+### Proximity chat
 
- В Berghain первым звучит Behind The Wall, в Panorama Bar — The Promise (Original Mix). Оба пульта используют общую библиотеку. Все записи подготовлены в MP3 192 кбит/с, 44,1 кГц, стерео с громкостью около −14 LUFS. Темп и начало бита определены автоматически. После обновления всем друзьям нужно обновить страницу и создать новую комнату. В сетевой комнате организатор открывает «Треки», выбирает MP3, вводит BPM и нажимает «Добавить в зал». В одну комнату можно добавить до трёх файлов, каждый до 12 МБ и шести минут. Любой диджей в этой комнате может поставить их на обе деки.
+The mic starts off. Press **V**, choose **Enable mic** and grant browser access. Listening needs no permission. Leaving or hiding the tab stops transmission. Re-enable the mic manually. **Mute mic** stops your outgoing voice. **M** only affects what you hear.
 
-Организатор отправляет каждому участнику полную копию каждого MP3, в том числе при позднем входе. Используй музыку, которой можешь делиться. Файлы хранятся в памяти открытой сессии и на GitHub не загружаются. Участники могут сохранить полученные копии.
+Voices fade over seven metres. Wear headphones for direction. Nearby voices lower the music and highlight the speaker’s name. Adjust voice volume or mute individual guests in the panel. Microphone access requires HTTPS or localhost.
 
-### Подключение
+[PeerJS Cloud](https://peerjs.com/peerserver) handles connection setup. WebRTC carries movement, chat, imported music, mixer controls and nearby voice between browsers. Music plays locally against a shared clock. Some networks block direct connections. Peers may see each other’s network addresses. Anyone with a link or code can join, so invite only people you trust. The game does not record conversations. Other players can record audio, and proximity does not guarantee privacy.
 
-Лимит комнаты — 15 человек с учётом организатора. Его вкладка управляет сессией и должна оставаться открытой. Спящий режим устройства и ограничения фоновых вкладок могут прервать связь. Чем больше гостей и загруженных треков, тем выше нагрузка на исходящее соединение организатора.
+## Play a set
 
-Для установления соединения используется [PeerJS Cloud](https://peerjs.com/peerserver). Движения, чат, музыка и команды пульта передаются через WebRTC. Браузеры воспроизводят звук локально по общим временным меткам. В некоторых сетях прямое подключение может быть недоступно. Участники веб-соединения могут видеть сетевые адреса друг друга. Для входа достаточно ссылки или кода, поэтому делись приглашением только со знакомыми.
+Press **E** on the Panorama level to take the upstairs decks. Elsewhere in Berlin it takes you to the main booth facing the crowd. You can also walk up the side steps beside the stage. Each floor has its own queue. You can hold only one spot at a time. **End set** hands the mix to the next DJ.
 
-## Квест «После сета»
+When a booth is free, Berghain cycles through five Sigma Lib tracks at 140 BPM starting with *Behind The Wall*. Panorama Bar plays five rozzo tracks at 126 BPM starting with *The Promise (Original Mix)*. The next track loads 25 seconds before a 16-bar blend with a bass swap. You take over at the current fader and deck positions. Automation resumes when the last DJ leaves.
 
-06:47. Ты выходишь из туалета, а вечеринка уже закончилась. До 06:50 нужно собрать шесть вещей и покинуть клуб. Значки появляются рядом с вещами. После последней находки иди к двойной двери между WC и лаунжем.
+Select a track on the quieter deck, press **SYNC** to match the other deck and move the crossfader toward the incoming track.
 
-| Управление | Действие |
+| Control | Function |
 | --- | --- |
-| WASD, Shift | Идти, бежать |
-| Мышь | Осмотреться. Если курсор свободен, зажать левую кнопку |
-| E, пробел или щелчок | Взять вещь, выйти из клуба |
-| H | Показать или скрыть маршрут |
-| F, M | Фонарь, звук |
-| Esc или P | Пауза |
-| 1–6 | Танцпол, пульт, балкон, лаунж, санузел и бар в свободной прогулке |
+| Jog / waveform | Turn the wheel to seek four beats per turn or select a position on the waveform. |
+| CUE / Play | Return to the start and stop, or toggle playback. |
+| 4 BEAT | Toggle a one-bar loop. |
+| HOT CUE 1–4 | Set a cue, tap to recall it or hold to clear it. |
+| TEMPO | Move down to speed up or up to slow down by up to 20%. |
+| HI / MID / LOW / FILTER | Drag vertically. Turn the filter left to cut highs or right to cut lows. Double-click to reset. |
+| A / B | Adjust channel levels with the vertical faders. The meters show signal levels. |
 
-На телефоне веди пальцем слева для ходьбы, справа для обзора. Чтобы забрать предмет, нажми появившуюся кнопку. На паузе и при смене вкладки отсчёт останавливается. Лучшее время сохраняется в этом браузере.
+Both booths share ten stereo MP3s at 192 kbps, 44.1 kHz and about −14 LUFS. Tempos and first beats were estimated automatically. In **My tracks** or **Room tracks**, select an MP3 and enter its BPM. Import up to three tracks of 12 MB and six minutes each. In multiplayer only the host can import. Each guest, including late arrivals, receives a complete copy. Only share music you have permission to distribute.
 
-## Разработка
+## After the Set
 
-Для локальной разработки запусти `python3 -m http.server 8247 --bind 127.0.0.1` из корня проекта и открой [localhost](http://127.0.0.1:8247/). Сборка не требуется. Для игры нужны WebGL 2 и DecompressionStream. Для LIVE также нужны интернет, WebRTC и Web Audio. GitHub Pages публикует корень ветки `main`.
+At 06:47 you leave the restroom to find an empty club. Collect six belongings and reach the exit by 06:50. Use **E**, **Space** or a click to pick up items and exit. **H** toggles the route, **F** the flashlight and **M** audio. **Esc** or **P** pauses play. The clock stops when the tab is hidden. Your best time stays in the browser.
 
-- `berlin.js` задаёт столкновения, расположение гостей и акустику. Свет и материалы описаны в `berlin-light.js`. Файл `berlin.bin` содержит геометрию в формате `club.bin`.
-- Для пересборки модели из корня проекта в отдельном процессе запусти `blender -b --factory-startup --python-exit-code 1 --python berlin.py` (проверено в Blender 5.3). Положи `berlin.js` и `ink.png` рядом со скриптом. В каталоге `build` появятся `Berghain.blend` и `berlin.bin`. Камеры 09–11 показывают три туалета. На кадрах 20–37 и 92–109 можно посмотреть движение дверей. В браузере по-прежнему используется файл из корня. Перед его заменой сохрани копию. Персонажей для веб-версии игра загружает из `cast.bin`. Для рендера в Blender можно дополнительно положить рядом со скриптом исходные риги `Phase-Cast.blend` и `Sven-web.glb`.
-- Для подготовки Свена из предоставленной модели выполни `blender -b --factory-startup --python-exit-code 1 --python prepare-sven.py -- /path/to/bouncer.glb`. В `build` появятся `Sven-web.glb` для Blender, а также `sven.bin` и `sven.webp` для игры. Веб-версия загружает только последние два файла из корня проекта. Оригинальный GLB в репозиторий не входит.
-- `phase.html` сохраняет прежнюю версию PHASE.
-- `index.html`, `live.css` и `live.js` отвечают за вход, интерфейс и перемещения в LIVE. В `voice.js` реализованы голосовые вызовы, индикаторы разговора, затухание и стереопанорама.
-- `cast.bin` хранит шесть образов с двумя уровнями детализации. Скрипт `rig.js` рассчитывает позы, движения в ритм музыки и сгибание ног, а `people.js` применяет трансформации 15 костей в WebGL.
-- `room.js` управляет подключениями, очередью, состоянием пульта и синхронизацией часов. Локальная копия PeerJS в `peer.min.js` распространяется по [лицензии MIT](peer-LICENSE.txt).
-- `mixer.js` и `mixer.css` отвечают за интерфейс пульта, `sound.js` — за воспроизведение. `library.js` передаёт треки по частям. Для постоянного каталога положи публичные аудиофайлы в `music/` и добавь записи в `tracks.js`. Поля `duration` и `offset` задают полную длительность и время первого удара в секундах. Для каждого автосета оставь как минимум две записи соответствующего артиста.
-- `quest.html` и `style.css` содержат меню, интерфейс квеста и стили.
-- `quest.js` описывает вещи, таймер, столкновения и поиск пути до ближайшей доступной цели.
-- `phase.js` управляет камерой, WebGL, звуком, инвентарём и экранами игры.
-- `club.bin` и `gear.bin` содержат сжатые gzip потоки треугольников из Blender. Вершина занимает 14 байт. Координаты int16 × 3 в масштабе 1/480 м, нормали int8 × 3 в масштабе 1/126, номер материала uint8 и UV uint16 × 2. Порядок байтов little-endian. Не добавляй заголовок Content-Encoding для этих файлов, распаковку выполняет клиент.
-- `props.bin` хранит локальные сетки Poly Haven в том же формате, с точностью 1/4096 м. В `haven.js` перечислены диапазоны вершин, координаты, повороты и масштабы объектов. Одинаковые предметы отрисовываются через WebGL 2 instancing.
-- `surface.jpg` и `detail.jpg` содержат 20 наборов текстур в сетке 4 × 5. Первый атлас хранит цвет с запечённым затенением, второй хранит компоненты XY нормали и шероховатость. У ламп старшая часть диапазона синего канала задаёт свечение.
-- `ink.png` содержит 16 текстур для афиш, граффити, указателей и следов износа.
+On mobile tap the nearby item button. In quest free roam, **1–6** switch between the dance floor, booth, balcony, lounge, restroom and bar.
 
-Команда `node solo-test.cjs` проверяет прогулку без сетевого подключения, оба пульта, личные треки и сброс состояния после выхода. Команда `node wc-test.cjs` проверяет подходы ко всем кабинкам, движение створок, лестницу, синхронизацию, занятость и затухание звука. Команда `node dual-test.cjs` проверяет независимые сеты и очереди, передачу пульта, проход за верхнюю стойку, переход между залами и данные модели Свена. Команда `node berlin-test.cjs` сверяет ступени с экспортированной моделью и проверяет подъём и спуск, выход во двор, доступ к пульту и очередь. Команда `node test.cjs` проверяет модели, маршрут через все предметы до выхода, навигацию по подсказкам, паузу, победу и проигрыш по таймеру. Команда `node live-test.cjs` проверяет логику комнаты с 15 участниками, права диджея, очередь, синхронизацию, чат, отключение и передачу MP3 при обычном и позднем входе.
+## Development
 
-## Модели и материалы
+Run `python3 -m http.server 8247 --bind 127.0.0.1` from the project root and open [localhost](http://127.0.0.1:8247/). Use a WebGL 2 browser.
 
-Для лиц и кистей использованы фрагменты [базовой сетки MakeHuman hm08](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj) по [лицензии CC0](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md). Одежда, причёски, аксессуары, скелеты и танцы созданы для PHASE. Команда `node live-test.cjs` также проверяет сетки, позы, радиус слышимости, направление звука, управление микрофоном и отмену запроса доступа.
+- `berlin.js` defines walking surfaces, doors and zones. `berlin-light.js` handles venue lighting. Berlin uses `berlin.bin` and PHASE uses `club.bin`.
+- Run `blender -b --factory-startup --python-exit-code 1 --python berlin.py` with `berlin.js` and `ink.png` nearby. Find `Berghain.blend` and `berlin.bin` in `build`. Back up the browser copy before replacing it. Optional Blender sources are `Phase-Cast.blend` and `Sven-web.glb`.
+- Run `blender -b --factory-startup --python-exit-code 1 --python prepare-sven.py -- /path/to/bouncer.glb`. This creates `build/Sven-web.glb` and the browser assets `sven.bin` and `sven.webp`. Serve the latter two from the root. The original GLB is separate.
+- `live.js` controls play, dialogue and multiplayer UI. `techno.css` styles all three modes. `people.js`, `rig.js` and `cast.bin` handle character rendering and movement.
+- `room.js` manages sessions, queues, automation and clocks. The bundled PeerJS client uses the [MIT license](peer-LICENSE.txt).
+- `mixer.js` and `mixer.css` implement the controller, `sound.js` handles playback and `library.js` transfers MP3 chunks. Add permanent files under `music/` with entries in `tracks.js`. Set duration and first beat offset in seconds. Keep at least two tracks per featured artist.
+- `quest.html` and `style.css` define the quest UI. `quest.js` handles items, collisions, timing and navigation. `phase.js` handles the camera, WebGL, sound and inventory.
+- `club.bin` and `gear.bin` hold gzipped Blender triangles. Each 14-byte vertex includes signed 16-bit positions at 1/480 m and signed 8-bit normals. `props.bin` uses 1/4096 m for local meshes. `haven.js` stores mesh ranges and transforms.
+- `surface.jpg` and `detail.jpg` pack 20 materials into 4 × 5 atlases for shaded color, normal XY and roughness. `ink.png` contains 16 poster, graffiti, sign and wear textures.
 
-Для клуба использованы [ресурсы Poly Haven под лицензией CC0](https://polyhaven.com/license). Для браузера уменьшено число полигонов, собраны атласы материалов и настроено освещение. Часы у выхода и в санузле отсчитывают время квеста с 06:47 до 06:50. Модель очков связана с инвентарём. Пульт с четырьмя деками и микшером сделан для PHASE.
+Run `for f in *test.cjs; do node "$f" || exit 1; done` for the navigation, doors, multiplayer, music, voice, solo and quest checks.
 
-| Ресурс | Авторы |
+## Models and materials
+
+Faces and hands use parts of the [MakeHuman hm08 mesh](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj) under [CC0](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md). Clothing, hair, accessories, rigs and dances were made for the game.
+
+The game uses [CC0 assets from Poly Haven](https://polyhaven.com/license). Meshes and material atlases are optimized for the browser.
+
+| Asset | Authors |
 | --- | --- |
 | [Sofa 02](https://polyhaven.com/a/sofa_02) | Kirill Sannikov |
 | [Coffee Table Round 01](https://polyhaven.com/a/coffee_table_round_01) | Ulan Cabanilla |
